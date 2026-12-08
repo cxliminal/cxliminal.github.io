@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { ContactSection } from './components/ContactSection';
 import { ExperienceSection } from './components/ExperienceSection';
+import { GamesSection } from './components/GamesSection';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
 import { ProjectModal } from './components/ProjectModal';
@@ -180,6 +181,8 @@ export default function App() {
               onResetFilters={handleResetProjectFilters}
               onSelectProject={(project) => setSelectedProjectId(project.id)}
             />
+
+            <GamesSection />
 
             <SkillsSection
               skills={visibleSkills}

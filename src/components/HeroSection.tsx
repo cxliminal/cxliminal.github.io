@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion } from 'motion/react';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Gamepad2 } from 'lucide-react';
 import {
   HERO_METRICS,
   PROJECTS,
@@ -166,6 +166,14 @@ export function HeroSection({
                 >
                   查看七维能力矩阵
                 </motion.button>
+
+                <a
+                  href="#games"
+                  className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-cyan-300/30 px-5 py-3 text-sm font-semibold text-cyan-100 hover:bg-cyan-300/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+                >
+                  <Gamepad2 className="size-4" aria-hidden="true" />
+                  试玩小游戏
+                </a>
               </div>
             </div>
 

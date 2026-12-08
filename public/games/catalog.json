@@ -1,0 +1,205 @@
+[
+  {
+    "id": "02-tower",
+    "title": "单键跳塔",
+    "description": "等移动平台对准再跳，一口气登上六层。",
+    "category": "动作",
+    "cover": "/games/02-tower/cover.webp"
+  },
+  {
+    "id": "03-catch",
+    "title": "滑轨接球",
+    "description": "拖动挡板接住金球，避开干扰，16 秒内拿到 600 分。",
+    "category": "动作",
+    "cover": "/games/03-catch/cover.webp"
+  },
+  {
+    "id": "04-rhythm",
+    "title": "节拍点按",
+    "description": "圆点抵达判定线时点按，十二拍里至少打中八次。",
+    "category": "音乐",
+    "cover": "/games/04-rhythm/cover.webp"
+  },
+  {
+    "id": "05-launch",
+    "title": "弹射落点",
+    "description": "拖动种子瞄准，用五次弹射命中三座花圃。",
+    "category": "动作",
+    "cover": "/games/05-launch/cover.webp"
+  },
+  {
+    "id": "06-memory",
+    "title": "记忆翻牌",
+    "description": "记住翻开的图案，在十二张牌中找齐六对。",
+    "category": "益智",
+    "cover": "/games/06-memory/cover.webp"
+  },
+  {
+    "id": "07-circuit",
+    "title": "给夜市送电",
+    "description": "旋转线路，在十八步内点亮三个夜市招牌。",
+    "category": "益智",
+    "cover": "/games/07-circuit/cover.webp"
+  },
+  {
+    "id": "08-rotate",
+    "title": "旋转拼图",
+    "description": "二十五步内转正九块拼图，复原月湾灯塔。",
+    "category": "益智",
+    "cover": "/games/08-rotate/cover.webp"
+  },
+  {
+    "id": "09-water",
+    "title": "分水引流",
+    "description": "切换水闸再放水，让目标池收到至少九份水。",
+    "category": "益智",
+    "cover": "/games/09-water/cover.webp"
+  },
+  {
+    "id": "10-merge",
+    "title": "限步合成",
+    "description": "合并相邻的同阶晶体，五步内合出四阶晶体。",
+    "category": "益智",
+    "cover": "/games/10-merge/cover.webp"
+  },
+  {
+    "id": "11-rail",
+    "title": "山城错车站",
+    "description": "控制两辆列车进站、停车和让行，让它们安全错车。",
+    "category": "策略",
+    "cover": "/games/11-rail/cover.webp"
+  },
+  {
+    "id": "12-print",
+    "title": "三色版画铺",
+    "description": "选镂空版和油墨，按正确顺序压印出目标图案。",
+    "category": "创作",
+    "cover": "/games/12-print/cover.webp"
+  },
+  {
+    "id": "13-shell",
+    "title": "贝壳称量所",
+    "description": "把贝壳分放在天平两侧，用两次称量找出偏重的一枚。",
+    "category": "益智",
+    "cover": "/games/13-shell/cover.webp"
+  },
+  {
+    "id": "14-river",
+    "title": "芦苇湾漂流",
+    "description": "观察横流与旗门，选择划桨方向，安全走完八段河道。",
+    "category": "策略",
+    "cover": "/games/14-river/cover.webp"
+  },
+  {
+    "id": "15-stars",
+    "title": "一笔星图",
+    "description": "从一颗星起笔，沿相邻星星一笔描亮整张星图。",
+    "category": "益智",
+    "cover": "/games/15-stars/cover.webp"
+  },
+  {
+    "id": "16-tea",
+    "title": "茶坊量杯",
+    "description": "在不同容量的茶壶之间倒茶，限次量出茶客要的分量。",
+    "category": "益智",
+    "cover": "/games/16-tea/cover.webp"
+  },
+  {
+    "id": "17-field",
+    "title": "林间观察簿",
+    "description": "读线索，在湿地画面中找出对应生物，逐个收录进图鉴。",
+    "category": "观察",
+    "cover": "/games/17-field/cover.webp"
+  },
+  {
+    "id": "18-mobile",
+    "title": "风铃平衡师",
+    "description": "在挂钩上安放不同重量的吊坠，让风铃两边保持平衡。",
+    "category": "益智",
+    "cover": "/games/18-mobile/cover.webp"
+  },
+  {
+    "id": "19-kitchen",
+    "title": "餐车三口锅",
+    "description": "照看三口锅，赶在收摊前完成订单，当心煮焦。",
+    "category": "策略",
+    "cover": "/games/19-kitchen/cover.webp"
+  },
+  {
+    "id": "20-auction",
+    "title": "小岛拍卖日",
+    "description": "在六轮拍卖里按订单和预算决定买什么、什么时候放弃。",
+    "category": "策略",
+    "cover": "/games/20-auction/cover.webp"
+  },
+  {
+    "id": "21-slalom",
+    "title": "雪岭旗门",
+    "description": "读坡面和旗门，切换压板方向，通过 150 条雪道。",
+    "category": "动作",
+    "cover": "/games/21-slalom/cover.webp"
+  },
+  {
+    "id": "22-push",
+    "title": "纸庭搬运社",
+    "description": "在纸庭中推箱送货，让货箱全部抵达印章处。",
+    "category": "益智",
+    "cover": "/games/22-push/cover.webp"
+  },
+  {
+    "id": "23-crossword",
+    "title": "字巷纵横",
+    "description": "沿街巷读释义，在交叉网格中填出 150 道词语题。",
+    "category": "文字",
+    "cover": "/games/23-crossword/cover.webp"
+  },
+  {
+    "id": "24-rescue",
+    "title": "云港救援队",
+    "description": "调度接驳车与桥务车，在潮汐和回合限制下接齐旅客。",
+    "category": "策略",
+    "cover": "/games/24-rescue/cover.webp"
+  },
+  {
+    "id": "25-farm",
+    "title": "四季小菜畦",
+    "description": "按节气安排播种、养地和采收，准时交付蔬菜订单。",
+    "category": "策略",
+    "cover": "/games/25-farm/cover.webp"
+  },
+  {
+    "id": "26-melody",
+    "title": "山谷调音师",
+    "description": "对照原声和回声，逐个调整半音，修复山谷电台的乐谱。",
+    "category": "音乐",
+    "cover": "/games/26-melody/cover.webp"
+  },
+  {
+    "id": "27-stealth",
+    "title": "月下萤灯",
+    "description": "预判巡灯的下一拍，避开光束、拾齐萤火，再穿过月门。",
+    "category": "策略",
+    "cover": "/games/27-stealth/cover.webp"
+  },
+  {
+    "id": "28-reef",
+    "title": "珊瑚湾清洁站",
+    "description": "布置并升级拦截装置，在漂浮物冲出海湾前把它们拦住。",
+    "category": "策略",
+    "cover": "/games/28-reef/cover.webp"
+  },
+  {
+    "id": "29-pottery",
+    "title": "指尖陶轮",
+    "description": "推窄或拉宽泥坯，按器谱修出合格的轮廓后入窑。",
+    "category": "创作",
+    "cover": "/games/29-pottery/cover.webp"
+  },
+  {
+    "id": "30-code",
+    "title": "齿轮邮差",
+    "description": "为邮车编写前进、转向和重复指令，按次序完成投递。",
+    "category": "益智",
+    "cover": "/games/30-code/cover.webp"
+  }
+]

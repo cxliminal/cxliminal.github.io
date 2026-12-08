@@ -8,6 +8,7 @@ interface NavbarProps {
 
 const NAV_LINKS = [
   { href: '#projects', label: '精选作品' },
+  { href: '#games', label: '小游戏' },
   { href: '#skills', label: '技能矩阵' },
   { href: '#experience', label: '工作履历' },
   { href: '#contact', label: '联系合作' },
@@ -51,10 +52,10 @@ export function Navbar({ onContactClick }: NavbarProps) {
           </span>
         </a>
 
-        {/* Zone 2: 4 clean single-line navigation links */}
+        {/* Desktop navigation */}
         <nav
           aria-label="主导航"
-          className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-300"
+          className="hidden items-center gap-5 text-sm font-medium text-zinc-300 md:flex lg:gap-8"
         >
           {NAV_LINKS.map((item) => (
             <a
