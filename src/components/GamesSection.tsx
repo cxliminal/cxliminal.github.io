@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Gamepad2, History, Play, X } from 'lucide-react';
 import { getPlayRecord, isGameHistoryChange, savePlayRecord, type PlayRecord } from '../utils/gameHistory';
 
@@ -139,7 +139,15 @@ function GameCard({
   );
 }
 
-export function GamesSection({ hidden, projectQuery }: { hidden: boolean; projectQuery: string }) {
+export function GamesSection({
+  hidden,
+  projectQuery,
+  onCatalogSettled,
+}: {
+  hidden: boolean;
+  projectQuery: string;
+  onCatalogSettled: () => void;
+}) {
   const [games, setGames] = useState([PACKING_GAME]);
   const [history, setHistory] = useState(() => readHistory([PACKING_GAME]));
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
@@ -166,6 +174,10 @@ export function GamesSection({ hidden, projectQuery }: { hidden: boolean; projec
     void loadCatalog();
     return () => controller.abort();
   }, []);
+
+  useLayoutEffect(() => {
+    if (catalogStatus !== 'loading') onCatalogSettled();
+  }, [catalogStatus, onCatalogSettled]);
 
   useEffect(() => {
     setHistory((previous) => ({ ...previous, ...readHistory(games) }));

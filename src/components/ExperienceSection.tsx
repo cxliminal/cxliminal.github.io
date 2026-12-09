@@ -55,7 +55,7 @@ export function ExperienceSection() {
     <section
       id="experience"
       aria-labelledby="experience-heading"
-      className="border-b border-white/10 py-20 lg:py-28"
+      className="scroll-mt-16 border-b border-white/10 py-20 lg:py-28"
     >
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <motion.div

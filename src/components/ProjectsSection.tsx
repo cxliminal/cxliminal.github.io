@@ -19,6 +19,7 @@ interface ProjectsSectionProps {
   onSearchChange: (query: string) => void;
   onResetFilters: () => void;
   onSelectProject: (project: ProjectItem) => void;
+  onGameCatalogSettled: () => void;
 }
 
 const PROJECT_CARD_LINK_CLASS = 'group relative flex h-full w-full flex-col text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400';
@@ -218,6 +219,7 @@ export function ProjectsSection({
   onSearchChange,
   onResetFilters,
   onSelectProject,
+  onGameCatalogSettled,
 }: ProjectsSectionProps) {
   const hasFilters =
     activeCategory !== 'all' || searchQuery.trim().length > 0;
@@ -462,7 +464,7 @@ export function ProjectsSection({
           </div>
         )}
       </div>
-      <GamesSection hidden={!showGames} projectQuery={searchQuery} />
+      <GamesSection hidden={!showGames} projectQuery={searchQuery} onCatalogSettled={onGameCatalogSettled} />
     </section>
   );
 }

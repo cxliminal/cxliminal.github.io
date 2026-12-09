@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { MotionConfig } from 'motion/react';
 import { ContactSection } from './components/ContactSection';
 import { ExperienceSection } from './components/ExperienceSection';
@@ -18,6 +18,8 @@ import {
   getAdjacentProjectId,
 } from './utils/portfolioLogic';
 
+const SECTIONS_AFTER_GAMES = ['skills', 'experience', 'contact'];
+
 function scrollToSection(sectionId: string, behavior: ScrollBehavior = 'smooth') {
   document.getElementById(sectionId)?.scrollIntoView({ behavior, block: 'start' });
 }
@@ -29,6 +31,7 @@ export default function App() {
   const [selectedProject, setSelectedProject] = useState<{ id: string; category: ProjectCategory } | null>(null);
   const [activeSkillDomain, setActiveSkillDomain] = useState<ProjectCategory>('all');
   const [suggestedInquiry, setSuggestedInquiry] = useState<{ type: string }>();
+  const initialSection = useRef(window.location.hash.slice(1));
 
   const visibleProjects = useMemo(
     () => filterProjects(PROJECTS, { category: activeCategory, searchQuery }),
@@ -47,15 +50,37 @@ export default function App() {
     if (gameNavigation > 0) scrollToSection('games', 'instant');
   }, [gameNavigation]);
 
+  const handleGameCatalogSettled = useCallback(() => {
+    const section = initialSection.current;
+    initialSection.current = '';
+    if (SECTIONS_AFTER_GAMES.includes(section) && window.location.hash === `#${section}`) {
+      scrollToSection(section, 'instant');
+    }
+  }, []);
+
   useEffect(() => {
     function followGameAnchor() {
       if (window.location.hash === '#games' && document.getElementById('games')?.hidden) openGameCatalog();
     }
 
     const section = window.location.hash.slice(1);
-    if (['projects', 'skills', 'contact'].includes(section)) scrollToSection(section, 'instant');
+    if (section === 'projects' || SECTIONS_AFTER_GAMES.includes(section)) scrollToSection(section, 'instant');
+
+    // The catalog can grow below the viewport while an initial link is still loading.
+    const listeners = new AbortController();
+    function cancelInitialScroll() {
+      initialSection.current = '';
+    }
+    if (SECTIONS_AFTER_GAMES.includes(section)) {
+      for (const event of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
+        window.addEventListener(event, cancelInitialScroll, { passive: true, once: true, signal: listeners.signal });
+      }
+    }
     window.addEventListener('hashchange', followGameAnchor);
-    return () => window.removeEventListener('hashchange', followGameAnchor);
+    return () => {
+      listeners.abort();
+      window.removeEventListener('hashchange', followGameAnchor);
+    };
   }, [openGameCatalog]);
 
   const handleGamesLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -148,6 +173,7 @@ export default function App() {
               onSearchChange={setSearchQuery}
               onResetFilters={handleResetProjectFilters}
               onSelectProject={(item) => setSelectedProject({ id: item.id, category: activeCategory })}
+              onGameCatalogSettled={handleGameCatalogSettled}
             />
 
             <SkillsSection
