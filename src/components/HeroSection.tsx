@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion } from 'motion/react';
 import { ArrowDownRight, ArrowUpRight, Gamepad2 } from 'lucide-react';
 import {
@@ -17,6 +17,7 @@ interface HeroSectionProps {
   onExploreSkills: () => void;
   onSelectProject: (project: ProjectItem) => void;
   onFilterByCategory: (category: ProjectCategory) => void;
+  onGamesLinkClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 const SHOWCASE_CYCLE_MS = 7500;
@@ -52,6 +53,7 @@ const MARQUEE_ITEMS = [
 ];
 
 const CAPABILITY_LABELS: Record<string, string> = {
+  'yingce-agent': '赢策 Agent',
   'nexus-agent': 'Agent 智能体',
   'fluxgrid-service': 'Web Service',
   'musepipe-aigc': 'AIGC 管线',
@@ -66,6 +68,7 @@ export function HeroSection({
   onExploreSkills,
   onSelectProject,
   onFilterByCategory,
+  onGamesLinkClick,
 }: HeroSectionProps) {
   const heroRef = useRef<HTMLElement | null>(null);
   const [showcaseIndex, setShowcaseIndex] = useState(0);
@@ -73,7 +76,7 @@ export function HeroSection({
   const [pointerPos, setPointerPos] = useState({ x: 38, y: 40, active: false });
 
   const activeProject = PROJECTS[showcaseIndex] ?? PROJECTS[0];
-  const activeTheme = getDomainTheme(activeProject.category);
+  const activeTheme = getDomainTheme(activeProject.domain);
 
   useEffect(() => {
     const prefersReducedMotion =
@@ -111,7 +114,7 @@ export function HeroSection({
       className="relative overflow-hidden border-b border-white/12"
     >
       {/* Domain-Reactive Breathing Aurora Stage */}
-      <HeroAuroraBackdrop domain={activeProject.category} pointerPos={pointerPos} />
+      <HeroAuroraBackdrop domain={activeProject.domain} pointerPos={pointerPos} />
 
       {/* Main Split-Screen Hero */}
       <div className="relative z-10 mx-auto max-w-[1280px] px-4 pt-9 pb-14 sm:px-6 lg:px-8 lg:pt-12 lg:pb-16">
@@ -169,6 +172,7 @@ export function HeroSection({
 
                 <a
                   href="#games"
+                  onClick={onGamesLinkClick}
                   className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-cyan-300/30 px-5 py-3 text-sm font-semibold text-cyan-100 hover:bg-cyan-300/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
                 >
                   <Gamepad2 className="size-4" aria-hidden="true" />
@@ -205,7 +209,7 @@ export function HeroSection({
                 >
                   {PROJECTS.map((project, idx) => {
                     const active = idx === showcaseIndex;
-                    const itemTheme = getDomainTheme(project.category);
+                    const itemTheme = getDomainTheme(project.domain);
                     return (
                       <button
                         key={project.id}
@@ -264,7 +268,7 @@ export function HeroSection({
 
                     <button
                       type="button"
-                      onClick={() => onFilterByCategory(activeProject.category)}
+                      onClick={() => onFilterByCategory(activeProject.categories[0])}
                       className="inline-flex items-center gap-1 text-xs font-medium text-zinc-200 transition-colors hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
                     >
                       <span>看该领域全部作品</span>

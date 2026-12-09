@@ -24,7 +24,7 @@ export function HeroShowcaseCard({
   onSelectProject,
 }: HeroShowcaseCardProps) {
   const currentProject = projects[activeIndex] ?? projects[0];
-  const theme = getDomainTheme(currentProject.category);
+  const theme = getDomainTheme(currentProject.domain);
 
   const handleStep = (delta: number) => {
     const normalized = ((activeIndex + delta) % projects.length + projects.length) % projects.length;

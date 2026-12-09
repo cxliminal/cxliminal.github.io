@@ -47,7 +47,10 @@ export function ProjectModal({
     };
   }, [project, onClose, onNext, onPrev]);
 
-  const theme = project ? getDomainTheme(project.category) : null;
+  const theme = project ? getDomainTheme(project.domain) : null;
+  const primaryActionClass = theme
+    ? `inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r ${theme.gradientBar} px-4 py-2 text-xs font-semibold text-slate-950 transition-transform hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer`
+    : '';
 
   return (
     <AnimatePresence>
@@ -224,14 +227,17 @@ export function ProjectModal({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onInquireSimilar(project)}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r ${theme.gradientBar} px-4 py-2 text-xs font-semibold text-slate-950 transition-transform hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer`}
-              >
-                <span>洽谈同类项目</span>
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              {project.liveUrl ? (
+                <a href={project.liveUrl} className={primaryActionClass}>
+                  <span>查看专题</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : (
+                <button type="button" onClick={() => onInquireSimilar(project)} className={primaryActionClass}>
+                  <span>洽谈同类项目</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </motion.div>
         </motion.div>

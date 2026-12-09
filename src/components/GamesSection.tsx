@@ -139,7 +139,7 @@ function GameCard({
   );
 }
 
-export function GamesSection() {
+export function GamesSection({ hidden, projectQuery }: { hidden: boolean; projectQuery: string }) {
   const [games, setGames] = useState([PACKING_GAME]);
   const [history, setHistory] = useState(() => readHistory([PACKING_GAME]));
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
@@ -186,18 +186,21 @@ export function GamesSection() {
 
   const categories = [...new Set(games.map((game) => game.category))];
   const normalizedQuery = query.trim().toLowerCase();
-  const filteredGames = games.filter((game) =>
-    (!category || game.category === category) &&
-    (!recentOnly || history[game.id]) &&
-    `${game.title} ${game.description} ${game.category}`.toLowerCase().includes(normalizedQuery)
-  );
+  const normalizedProjectQuery = projectQuery.trim().toLowerCase();
+  const filteredGames = games.filter((game) => {
+    const searchable = `小游戏 ${game.title} ${game.description} ${game.category}`.toLowerCase();
+    return (!category || game.category === category) &&
+      (!recentOnly || history[game.id]) &&
+      searchable.includes(normalizedQuery) &&
+      searchable.includes(normalizedProjectQuery);
+  });
   if (recentOnly) {
     filteredGames.sort((a, b) => history[b.id].lastPlayedAt - history[a.id].lastPlayedAt);
   }
   const visibleGames = showAll ? filteredGames : filteredGames.slice(0, INITIAL_CARD_COUNT);
 
   return (
-    <section id="games" aria-labelledby="games-heading" className="scroll-mt-20 border-y border-white/10 bg-[#090D20]/65">
+    <section id="games" hidden={hidden} aria-labelledby="games-heading" className="mt-12 scroll-mt-20 border-y border-white/10 bg-[#090D20]/65">
       <div className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div>

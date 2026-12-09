@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECTS, RADAR_AXES, SKILLS } from '../data/portfolioData';
+import { PROJECT_CATEGORIES, PROJECTS, RADAR_AXES, SKILLS } from '../data/portfolioData';
 import {
   filterProjects,
   filterSkills,
@@ -8,13 +8,17 @@ import {
   validateContactForm,
 } from './portfolioLogic';
 
-test('filterProjects filters by FDE category, search query, and linked project IDs', () => {
+test('filterProjects applies the portfolio categories, search query, and linked project IDs', () => {
   assert.equal(filterProjects(PROJECTS, { category: 'all' }).length, PROJECTS.length);
-  assert.equal(PROJECTS.length, 7);
-
-  const agentAigc = filterProjects(PROJECTS, { category: 'agent-aigc' });
-  assert.equal(agentAigc.length, 2);
-  assert.ok(agentAigc.every((p) => p.category === 'agent-aigc'));
+  assert.deepEqual(PROJECT_CATEGORIES.map(({ label }) => label), ['全部项目', 'Agent', 'AIGC', '小程序', 'APP', '游戏', 'Web']);
+  const projectIdsFor = (category: (typeof PROJECT_CATEGORIES)[number]['id']) =>
+    filterProjects(PROJECTS, { category }).map(({ id }) => id);
+  assert.deepEqual(projectIdsFor('agent'), ['nexus-agent', 'yingce-agent']);
+  assert.deepEqual(projectIdsFor('aigc'), ['musepipe-aigc', 'veloce-motion']);
+  assert.deepEqual(projectIdsFor('miniapp'), ['qingzhou-miniapp']);
+  assert.deepEqual(projectIdsFor('app'), ['qingzhou-miniapp']);
+  assert.deepEqual(projectIdsFor('game'), ['starfall-game']);
+  assert.deepEqual(projectIdsFor('web'), ['fluxgrid-service', 'arcstudio-product']);
 
   const gameMatches = filterProjects(PROJECTS, {
     category: 'all',

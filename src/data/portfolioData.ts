@@ -1,10 +1,15 @@
-export type ProjectCategory =
-  | 'all'
-  | 'agent-aigc'
-  | 'web-service'
-  | 'mobile-miniapp'
-  | 'game-dev'
-  | 'design-motion';
+export const PROJECT_CATEGORIES = [
+  { id: 'all', label: '全部项目' },
+  { id: 'agent', label: 'Agent' },
+  { id: 'aigc', label: 'AIGC' },
+  { id: 'miniapp', label: '小程序' },
+  { id: 'app', label: 'APP' },
+  { id: 'game', label: '游戏' },
+  { id: 'web', label: 'Web' },
+] as const;
+
+export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number]['id'];
+type WorkCategory = Exclude<ProjectCategory, 'all'>;
 
 export interface ProjectMetric {
   value: string;
@@ -16,7 +21,8 @@ export interface ProjectItem {
   index: string;
   title: string;
   subtitle: string;
-  category: Exclude<ProjectCategory, 'all'>;
+  domain: Exclude<SkillDomainId, 'all'>;
+  categories: readonly [WorkCategory, ...WorkCategory[]];
   categoryLabel: string;
   year: string;
   duration: string;
@@ -32,7 +38,7 @@ export interface ProjectItem {
   techStack: string[];
   skillDomains: SkillDomainId[];
   metrics: ProjectMetric[];
-  liveUrl: string;
+  liveUrl?: string;
   repoUrl?: string;
 }
 
@@ -81,22 +87,14 @@ export const HERO_METRICS = [
   { value: '14 天', label: '从 0-1 原型设计到生产上线周期' },
 ] as const;
 
-export const PROJECT_CATEGORIES: { id: ProjectCategory; label: string }[] = [
-  { id: 'all', label: '全部项目' },
-  { id: 'agent-aigc', label: 'Agent 与 AIGC' },
-  { id: 'web-service', label: 'Web Service' },
-  { id: 'mobile-miniapp', label: '小程序与 APP' },
-  { id: 'game-dev', label: '游戏与小游戏' },
-  { id: 'design-motion', label: '产品与动画视频' },
-];
-
 export const PROJECTS: ProjectItem[] = [
   {
     id: 'nexus-agent',
     index: '01',
     title: 'Nexus Ops 企业级多 Agent 智能体协同平台',
     subtitle: '深入客户一线部署的多智能体任务编排、工具调用与 RAG 知识执行系统',
-    category: 'agent-aigc',
+    domain: 'agent-aigc',
+    categories: ['agent'],
     categoryLabel: 'Agent 智能体',
     year: '2025',
     duration: '3 个月',
@@ -120,14 +118,14 @@ export const PROJECTS: ProjectItem[] = [
       { value: '-84%', label: '跨系统人工流转耗时下降' },
       { value: '12 天', label: '首版驻场 PoC 验证上线' },
     ],
-    liveUrl: '#contact',
   },
   {
     id: 'fluxgrid-service',
     index: '02',
     title: 'FluxGrid 高并发云原生 Web Service 中台',
     subtitle: '面向多端客户端与 AI 推理流的分布式 API 网关、事件总线与实时服务集群',
-    category: 'web-service',
+    domain: 'web-service',
+    categories: ['web'],
     categoryLabel: 'Web Service',
     year: '2025',
     duration: '5 个月',
@@ -151,14 +149,14 @@ export const PROJECTS: ProjectItem[] = [
       { value: '38 ms', label: '核心接口 P99 响应延迟' },
       { value: '99.97%', label: '全年生产服务可用性 SLA' },
     ],
-    liveUrl: '#contact',
   },
   {
     id: 'musepipe-aigc',
     index: '03',
     title: 'MusePipe 工业级 AIGC 视觉与短片生成管线',
     subtitle: '定制化 ComfyUI 节点集群、品牌风格 LoRA 与多模态营销视频生产平台',
-    category: 'agent-aigc',
+    domain: 'agent-aigc',
+    categories: ['aigc'],
     categoryLabel: 'AIGC 管线',
     year: '2025',
     duration: '4 个月',
@@ -182,14 +180,14 @@ export const PROJECTS: ProjectItem[] = [
       { value: '91%', label: '品牌资产一致性审核通过率' },
       { value: '1 天', label: '整套新品主视觉与短片交付周期' },
     ],
-    liveUrl: '#contact',
   },
   {
     id: 'starfall-game',
     index: '04',
     title: '星穹突围 · 微信小游戏与跨端 3D 动作游艺',
     subtitle: '融合自定义流体特效着色器、爽快打击手感与多人联机的轻量化 3D 动作游戏',
-    category: 'game-dev',
+    domain: 'game-dev',
+    categories: ['game'],
     categoryLabel: '游戏与小游戏',
     year: '2024',
     duration: '6 个月',
@@ -213,14 +211,14 @@ export const PROJECTS: ProjectItem[] = [
       { value: '3.8 MB', label: '极限优化后的核心首包体积' },
       { value: '43.5%', label: '核心动作玩法次日留存率' },
     ],
-    liveUrl: '#contact',
   },
   {
     id: 'qingzhou-miniapp',
     index: '05',
     title: '轻舟生活 · 微信小程序与全端原生 APP 套件',
     subtitle: '一套业务内核覆盖微信小程序、iOS 与 Android 原生体验的消费级产品矩阵',
-    category: 'mobile-miniapp',
+    domain: 'mobile-miniapp',
+    categories: ['miniapp', 'app'],
     categoryLabel: '小程序与 APP',
     year: '2024',
     duration: '5 个月',
@@ -244,14 +242,14 @@ export const PROJECTS: ProjectItem[] = [
       { value: '+36%', label: '线下扫码与核销转化率提升' },
       { value: '4.9 分', label: 'App Store 真实用户综合评分' },
     ],
-    liveUrl: '#contact',
   },
   {
     id: 'veloce-motion',
     index: '06',
     title: 'Veloce 旗舰硬件新品发布 CG 动画与宣传片',
     subtitle: '涵盖创意脚本、3D 流体与材质模拟、剪辑调色及声效设计的商业级发布影片',
-    category: 'design-motion',
+    domain: 'design-motion',
+    categories: ['aigc'],
     categoryLabel: '动画视频',
     year: '2024',
     duration: '6 周',
@@ -275,14 +273,14 @@ export const PROJECTS: ProjectItem[] = [
       { value: '210%', label: '新品 48 小时预售目标达成率' },
       { value: '4K 60fps', label: '影院级主片与官网动效双交付' },
     ],
-    liveUrl: '#contact',
   },
   {
     id: 'arcstudio-product',
     index: '07',
     title: 'ArcStudio 端到端产品设计架构与多端体验体系',
     subtitle: '从业务流程重构、信息架构、高保真交互原型到跨端 Design Token 落地',
-    category: 'design-motion',
+    domain: 'design-motion',
+    categories: ['web'],
     categoryLabel: '产品设计',
     year: '2025',
     duration: '10 周',
@@ -305,7 +303,34 @@ export const PROJECTS: ProjectItem[] = [
       { value: '-48%', label: '高频任务平均操作耗时下降' },
       { value: '3 端统一', label: 'Web / 小程序 / APP 设计变量同步' },
     ],
-    liveUrl: '#contact',
+  },
+  {
+    id: 'yingce-agent',
+    index: '08',
+    title: '赢策 · 电商增长工作台',
+    subtitle: '面向电商内容团队的多专家 Agent 工作台',
+    domain: 'agent-aigc',
+    categories: ['agent'],
+    categoryLabel: 'Agent 智能体',
+    year: '2026',
+    duration: '专题展示',
+    role: '工作台与交互展示',
+    client: '赢策',
+    featured: false,
+    image: '/yingce/screens/home.webp',
+    imageAlt: '赢策工作台首页，展示增长专家团、近期对话和工作产物',
+    summary: '在同一个工作台里调用赢分析、赢制作、赢投放与赢直播，查看真实界面与电商交付样例。',
+    challenge: '素材分析、视频制作、投放和直播需要不同的知识与工具，也需要共享上下文。',
+    architecture: '用四个专家团承接场景，连接 AI 对话、专职员工、技能库、资料库和报告库。',
+    outcome: '专题通过九张实机截图和四组交互样例展示工作台的主要使用场景。',
+    techStack: ['多 Agent', 'MCP', 'React', 'Three.js'],
+    skillDomains: ['agent-aigc', 'web-service'],
+    metrics: [
+      { value: '4 组', label: '增长专家团' },
+      { value: '9 张', label: '工作台实机截图' },
+      { value: '4 组', label: '可交互交付样例' },
+    ],
+    liveUrl: '/yingce/',
   },
 ];
 
@@ -329,7 +354,7 @@ export const SKILLS: SkillItem[] = [
     summary:
       'Multi-Agent 任务编排、MCP 工具协议接入、企业私有 RAG 检索增强、Function Calling 权限控制与可观测评估闭环。',
     tools: ['LangGraph', 'MCP', 'Python', 'TypeScript', 'RAG / Eval'],
-    relatedProjectIds: ['nexus-agent', 'musepipe-aigc'],
+    relatedProjectIds: ['nexus-agent', 'musepipe-aigc', 'yingce-agent'],
   },
   {
     id: 'skill-web-service',

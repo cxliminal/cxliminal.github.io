@@ -23,7 +23,7 @@ export function filterProjects(
       if (!options.projectIds.includes(project.id)) return false;
     }
 
-    if (options.category !== 'all' && project.category !== options.category) {
+    if (options.category !== 'all' && !project.categories.includes(options.category)) {
       return false;
     }
 

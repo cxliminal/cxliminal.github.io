@@ -1,9 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type MouseEvent } from 'react';
 import { MotionConfig } from 'motion/react';
-import { ArrowUpRight } from 'lucide-react';
 import { ContactSection } from './components/ContactSection';
 import { ExperienceSection } from './components/ExperienceSection';
-import { GamesSection } from './components/GamesSection';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
 import { ProjectModal } from './components/ProjectModal';
@@ -24,8 +22,8 @@ import {
   getAdjacentProjectId,
 } from './utils/portfolioLogic';
 
-function mapCategoryToInquiryType(category: ProjectItem['category']): string {
-  switch (category) {
+function mapDomainToInquiryType(domain: ProjectItem['domain']): string {
+  switch (domain) {
     case 'agent-aigc':
       return PROJECT_INQUIRY_TYPES[0];
     case 'web-service':
@@ -41,8 +39,13 @@ function mapCategoryToInquiryType(category: ProjectItem['category']): string {
   }
 }
 
+function scrollToSection(sectionId: string, behavior: ScrollBehavior = 'smooth') {
+  document.getElementById(sectionId)?.scrollIntoView({ behavior, block: 'start' });
+}
+
 export default function App() {
-  const [activeCategory, setActiveCategory] = useState<ProjectCategory>('all');
+  const [activeCategory, setActiveCategory] = useState<ProjectCategory>(() => window.location.hash === '#games' ? 'game' : 'all');
+  const [gameNavigation, setGameNavigation] = useState(() => window.location.hash === '#games' ? 1 : 0);
   const [searchQuery, setSearchQuery] = useState('');
   const [linkedSkillFilter, setLinkedSkillFilter] = useState<{
     label: string;
@@ -75,9 +78,32 @@ export default function App() {
     [selectedProjectId]
   );
 
-  const scrollToSection = (sectionId: string) => {
-    const el = document.getElementById(sectionId);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const openGameCatalog = useCallback(() => {
+    setActiveCategory('game');
+    setSearchQuery('');
+    setLinkedSkillFilter(null);
+    setGameNavigation((navigation) => navigation + 1);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (gameNavigation > 0) scrollToSection('games', 'instant');
+  }, [gameNavigation]);
+
+  useEffect(() => {
+    function followGameAnchor() {
+      if (window.location.hash === '#games' && document.getElementById('games')?.hidden) openGameCatalog();
+    }
+
+    if (window.location.hash === '#projects') scrollToSection('projects', 'instant');
+    window.addEventListener('hashchange', followGameAnchor);
+    return () => window.removeEventListener('hashchange', followGameAnchor);
+  }, [openGameCatalog]);
+
+  const handleGamesLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (window.location.hash !== '#games') window.history.pushState(null, '', '#games');
+    openGameCatalog();
   };
 
   const handleCategoryChange = (category: ProjectCategory) => {
@@ -112,7 +138,7 @@ export default function App() {
 
   const handleInquireSimilar = (project: ProjectItem) => {
     setSelectedProjectId(null);
-    setPreselectedInquiryType(mapCategoryToInquiryType(project.category));
+    setPreselectedInquiryType(mapDomainToInquiryType(project.domain));
     scrollToSection('contact');
   };
 
@@ -162,7 +188,7 @@ export default function App() {
         </div>
 
         <div className="relative z-10">
-          <Navbar onContactClick={() => scrollToSection('contact')} />
+          <Navbar onContactClick={() => scrollToSection('contact')} onGamesLinkClick={handleGamesLinkClick} />
 
           <main>
             <HeroSection
@@ -170,34 +196,8 @@ export default function App() {
               onExploreSkills={() => scrollToSection('skills')}
               onSelectProject={(project) => setSelectedProjectId(project.id)}
               onFilterByCategory={handleHeroFilterByCategory}
+              onGamesLinkClick={handleGamesLinkClick}
             />
-
-            <aside aria-label="专题作品" className="mx-auto max-w-[1280px] px-4 pt-12 sm:px-6 lg:px-8">
-              <a
-                href="/yingce/"
-                className="group relative isolate grid min-h-50 items-center overflow-hidden rounded-2xl border border-sky-200/25 bg-[#101d2b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300 sm:min-h-52 sm:grid-cols-[1.1fr_1fr]"
-              >
-                <div className="relative z-10 p-6 sm:p-8 lg:pl-10">
-                  <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">赢策 · 电商增长工作台</h2>
-                  <p className="mt-2 max-w-72 text-sm leading-relaxed text-slate-300 sm:max-w-none">
-                    看真实工作台界面，以及素材分析、制作、投放和直播的交付样本。
-                  </p>
-                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-cyan-100">
-                    查看赢策 <ArrowUpRight className="size-4" aria-hidden="true" />
-                  </span>
-                </div>
-                <div className="relative hidden h-full min-h-52 sm:block" aria-hidden="true">
-                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(85,163,193,.28),transparent_65%)]" />
-                  <img
-                    className="absolute left-[48%] top-[60%] h-64 max-w-none -translate-x-1/2 -translate-y-1/2 object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.04]"
-                    src="/yingce/media/pyramid-blender.webp"
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-              </a>
-            </aside>
 
             <ProjectsSection
               projects={visibleProjects}
@@ -209,8 +209,6 @@ export default function App() {
               onResetFilters={handleResetProjectFilters}
               onSelectProject={(project) => setSelectedProjectId(project.id)}
             />
-
-            <GamesSection />
 
             <SkillsSection
               skills={visibleSkills}

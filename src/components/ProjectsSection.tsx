@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Search, X } from 'lucide-react';
 import {
   PROJECT_CATEGORIES,
   type ProjectCategory,
   type ProjectItem,
 } from '../data/portfolioData';
 import { getDomainTheme } from '../utils/domainTheme';
+import { GamesSection } from './GamesSection';
 import { GlassCard } from './GlassCard';
 
 interface ProjectsSectionProps {
@@ -19,6 +20,8 @@ interface ProjectsSectionProps {
   onResetFilters: () => void;
   onSelectProject: (project: ProjectItem) => void;
 }
+
+const PROJECT_CARD_LINK_CLASS = 'group relative flex h-full w-full flex-col text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400';
 
 function ProductBlueprintDiagram() {
   return (
@@ -219,12 +222,13 @@ export function ProjectsSection({
 }: ProjectsSectionProps) {
   const hasFilters =
     activeCategory !== 'all' || searchQuery.trim().length > 0 || activeSkillLabel !== null;
+  const showGames = activeSkillLabel === null && (activeCategory === 'all' || activeCategory === 'game');
 
   return (
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="border-b border-white/10 py-20 lg:py-28"
+      className="scroll-mt-16 border-b border-white/10 py-20 lg:py-28"
     >
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
@@ -248,7 +252,7 @@ export function ProjectsSection({
           </div>
 
           <p className="max-w-md text-sm leading-relaxed text-zinc-300/90">
-            覆盖智能体部署、Web Service、AIGC、游戏/小游戏、小程序/APP、产品设计与商业动画视频。点击毛玻璃卡片查看完整交付拆解。
+            按类型浏览项目案例、赢策专题和可直接试玩的小游戏。
           </p>
         </motion.div>
 
@@ -318,10 +322,16 @@ export function ProjectsSection({
             </div>
 
             <span className="text-xs font-medium text-zinc-300 tabular-nums whitespace-nowrap">
-              共 {projects.length} 个项目
+              {projects.length} 个项目案例
             </span>
           </div>
         </div>
+
+        {activeCategory === 'game' && (
+          <a href="#games" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-cyan-200 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
+            浏览可试玩的小游戏 <ArrowDown className="size-4" aria-hidden="true" />
+          </a>
+        )}
 
         {/* Active Cross-Skill Filter Indicator */}
         {activeSkillLabel && (
@@ -344,7 +354,7 @@ export function ProjectsSection({
         )}
 
         {/* Dynamic Frosted-Glass Bento Grid */}
-        {projects.length === 0 ? (
+        {projects.length === 0 && !showGames && (
           <GlassCard className="mt-12 flex flex-col items-center justify-center px-6 py-16 text-center">
             <p className="font-display text-lg font-semibold text-white">
               没有找到匹配的项目案例
@@ -362,7 +372,8 @@ export function ProjectsSection({
               </button>
             )}
           </GlassCard>
-        ) : (
+        )}
+        {projects.length > 0 && (
           <div
             data-testid="projects-grid"
             className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
@@ -373,7 +384,67 @@ export function ProjectsSection({
                 activeCategory === 'all' &&
                 !searchQuery.trim() &&
                 !activeSkillLabel;
-              const theme = getDomainTheme(project.category);
+              const theme = getDomainTheme(project.domain);
+              const cardContent = (
+                <>
+                  {/* Visual Media Surface */}
+                  <div
+                    className={`relative w-full overflow-hidden bg-[#090D1F] ${
+                      spanWide ? 'aspect-[16/9]' : 'aspect-[4/3]'
+                    }`}
+                  >
+                    <ProjectCardMedia project={project} />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1024] via-[#0B1024]/20 to-transparent"
+                    />
+                  </div>
+
+                  {/* Clean Unboxed Editorial Card Body */}
+                  <div className="flex flex-1 flex-col justify-between p-6">
+                    <div>
+                      <div className="flex items-center justify-between gap-4 text-xs tabular-nums">
+                        <span className="text-zinc-300">
+                          <span className={`font-semibold ${theme.accentText}`}>
+                            {project.index}
+                          </span>{' '}
+                          <span aria-hidden="true" className="text-white/30">
+                            ·
+                          </span>{' '}
+                          {project.year}{' '}
+                          <span aria-hidden="true" className="text-white/30">
+                            ·
+                          </span>{' '}
+                          <span className={theme.accentText}>{project.categoryLabel}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-zinc-200 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white">
+                          <span>{project.liveUrl ? '查看专题' : '案例详情'}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                      </div>
+
+                      <h3 className="mt-3 font-display text-xl font-semibold tracking-tight text-white">
+                        {project.title}
+                      </h3>
+
+                      <p className="mt-2.5 text-sm leading-relaxed text-zinc-300/85">
+                        {project.summary}
+                      </p>
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-4 text-xs">
+                      <span className="text-zinc-400">
+                        {project.techStack.slice(0, 4).join(' / ')}
+                      </span>
+                      <span
+                        className={`bg-gradient-to-r ${theme.gradientText} bg-clip-text font-semibold text-transparent tabular-nums`}
+                      >
+                        {project.metrics[0]?.value} {project.metrics[0]?.label}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              );
 
               return (
                 <motion.article
@@ -391,70 +462,20 @@ export function ProjectsSection({
                     accentBar={theme.gradientBar}
                     className="h-full transition-colors duration-200 hover:border-white/25"
                   >
-
-                    <button
-                      type="button"
-                      onClick={() => onSelectProject(project)}
-                      aria-label={`查看案例详情：${project.title}`}
-                      className="group relative flex h-full w-full flex-col text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
-                    >
-                      {/* Visual Media Surface */}
-                      <div
-                        className={`relative w-full overflow-hidden bg-[#090D1F] ${
-                          spanWide ? 'aspect-[16/9]' : 'aspect-[4/3]'
-                        }`}
+                    {project.liveUrl ? (
+                      <a href={project.liveUrl} aria-label={`查看专题：${project.title}`} className={PROJECT_CARD_LINK_CLASS}>
+                        {cardContent}
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelectProject(project)}
+                        aria-label={`查看案例详情：${project.title}`}
+                        className={PROJECT_CARD_LINK_CLASS}
                       >
-                        <ProjectCardMedia project={project} />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1024] via-[#0B1024]/20 to-transparent"
-                        />
-                      </div>
-
-                      {/* Clean Unboxed Editorial Card Body */}
-                      <div className="flex flex-1 flex-col justify-between p-6">
-                        <div>
-                          <div className="flex items-center justify-between gap-4 text-xs tabular-nums">
-                            <span className="text-zinc-300">
-                              <span className={`font-semibold ${theme.accentText}`}>
-                                {project.index}
-                              </span>{' '}
-                              <span aria-hidden="true" className="text-white/30">
-                                ·
-                              </span>{' '}
-                              {project.year}{' '}
-                              <span aria-hidden="true" className="text-white/30">
-                                ·
-                              </span>{' '}
-                              <span className={theme.accentText}>{project.categoryLabel}</span>
-                            </span>
-                            <span className="inline-flex items-center gap-1 text-zinc-200 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white">
-                              <span>案例详情</span>
-                              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                            </span>
-                          </div>
-
-                          <h3 className="mt-3 font-display text-xl font-semibold tracking-tight text-white">
-                            {project.title}
-                          </h3>
-
-                          <p className="mt-2.5 text-sm leading-relaxed text-zinc-300/85">
-                            {project.summary}
-                          </p>
-                        </div>
-
-                        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-4 text-xs">
-                          <span className="text-zinc-400">
-                            {project.techStack.slice(0, 4).join(' / ')}
-                          </span>
-                          <span
-                            className={`bg-gradient-to-r ${theme.gradientText} bg-clip-text font-semibold text-transparent tabular-nums`}
-                          >
-                            {project.metrics[0]?.value} {project.metrics[0]?.label}
-                          </span>
-                        </div>
-                      </div>
-                    </button>
+                        {cardContent}
+                      </button>
+                    )}
                   </GlassCard>
                 </motion.article>
               );
@@ -462,6 +483,7 @@ export function ProjectsSection({
           </div>
         )}
       </div>
+      <GamesSection hidden={!showGames} projectQuery={searchQuery} />
     </section>
   );
 }

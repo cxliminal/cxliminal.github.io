@@ -1,6 +1,6 @@
 import type { ProjectItem } from '../data/portfolioData';
 
-export type DomainKey = ProjectItem['category'];
+export type DomainKey = ProjectItem['domain'];
 
 export interface DomainVisualTheme {
   gradientBar: string;

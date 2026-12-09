@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { Menu, X } from 'lucide-react';
 
 interface NavbarProps {
   onContactClick: () => void;
+  onGamesLinkClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 const NAV_LINKS = [
@@ -15,7 +16,7 @@ const NAV_LINKS = [
   { href: '#contact', label: '联系合作' },
 ] as const;
 
-export function Navbar({ onContactClick }: NavbarProps) {
+export function Navbar({ onContactClick, onGamesLinkClick }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -62,6 +63,7 @@ export function Navbar({ onContactClick }: NavbarProps) {
             <a
               key={item.href}
               href={item.href}
+              onClick={item.href === '#games' ? onGamesLinkClick : undefined}
               className="relative py-1 text-zinc-300 transition-colors duration-150 hover:text-white whitespace-nowrap shrink-0 after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-gradient-to-r after:from-cyan-400 after:via-indigo-400 after:to-fuchsia-400 after:transition-transform after:duration-200 hover:after:scale-x-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-400"
             >
               {item.label}
@@ -118,7 +120,10 @@ export function Navbar({ onContactClick }: NavbarProps) {
                 <a
                   key={item.href}
                   href={item.href}
-                  onClick={handleLinkClick}
+                  onClick={(event) => {
+                    handleLinkClick();
+                    if (item.href === '#games') onGamesLinkClick(event);
+                  }}
                   className="flex min-h-[44px] items-center rounded-xl px-3 text-base font-medium text-zinc-200 transition-colors duration-150 hover:bg-white/8 hover:text-white"
                 >
                   {item.label}
