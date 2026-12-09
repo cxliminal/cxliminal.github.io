@@ -4,8 +4,18 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const root = import.meta.dirname;
+
 export default defineConfig(() => {
   return {
+    build: {
+      rolldownOptions: {
+        input: {
+          portfolio: path.resolve(root, 'index.html'),
+          yingce: path.resolve(root, 'yingce/index.html'),
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -19,8 +29,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(root, 'dist');
+          const srcAssets = path.resolve(root, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -30,7 +40,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': root,
       },
     },
     server: {

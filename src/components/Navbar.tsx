@@ -8,6 +8,7 @@ interface NavbarProps {
 
 const NAV_LINKS = [
   { href: '#projects', label: '精选作品' },
+  { href: '/yingce/', label: '赢策' },
   { href: '#games', label: '小游戏' },
   { href: '#skills', label: '技能矩阵' },
   { href: '#experience', label: '工作履历' },

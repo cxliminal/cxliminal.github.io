@@ -1,0 +1,183 @@
+.yingce-tower {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0;
+  min-width: 0;
+  border: 1px solid #315263;
+  border-radius: 1rem;
+  background: #0d1925;
+  color: #e3edef;
+}
+
+.yingce-tower-viewport {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 15rem;
+  max-height: 37rem;
+  aspect-ratio: 1.25;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 68% 58%, #173844 0%, transparent 65%),
+    linear-gradient(146deg, #172a39, #101c29 48%, #09151f);
+}
+
+.yingce-tower-viewport::before {
+  position: absolute;
+  inset: 1.1rem;
+  border: 1px solid #8fc4d527;
+  content: '';
+  pointer-events: none;
+}
+
+.yingce-tower-viewport::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(#6aa9c010 1px, transparent 1px),
+    linear-gradient(90deg, #6aa9c010 1px, transparent 1px);
+  background-size: 2.2rem 2.2rem;
+  content: '';
+  pointer-events: none;
+}
+
+.yingce-tower-poster {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 1.5rem;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 22px #030a1066);
+}
+
+.yingce-tower-canvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  outline: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.yingce-tower-canvas:active {
+  cursor: grabbing;
+}
+
+.yingce-tower-canvas:focus-visible {
+  outline: 2px solid #8ce4ec;
+  outline-offset: -5px;
+}
+
+.yingce-tower[data-view='ready'] .yingce-tower-poster {
+  visibility: hidden;
+}
+
+.yingce-tower[data-view='ready'] .yingce-tower-canvas {
+  visibility: visible;
+}
+
+.yingce-tower-caption {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.72rem 1rem;
+  min-height: 4.75rem;
+  padding: 0.8rem 1rem;
+  border-top: 1px solid #284456;
+  background: #0f1e2b;
+}
+
+.yingce-tower-copy {
+  display: grid;
+  gap: 0.18rem;
+}
+
+.yingce-tower-copy strong {
+  color: #dfedf0;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.yingce-tower-copy span,
+.yingce-tower-loading {
+  color: #a8c2ca;
+  font-size: 0.74rem;
+}
+
+.yingce-tower-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.yingce-tower-controls button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.45rem 0.68rem;
+  border: 1px solid #426678;
+  border-radius: 0.5rem;
+  background: #192e3a;
+  color: #d4e8ea;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 620;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.yingce-tower-controls button:hover {
+  border-color: #8ce4ec;
+  background: #244251;
+}
+
+.yingce-tower-controls .yingce-tower-toggle {
+  border-color: #e4bd7b;
+  background: #e7c387;
+  color: #182633;
+}
+
+.yingce-tower-controls .yingce-tower-toggle:hover {
+  border-color: #ffe0a7;
+  background: #ffe0a7;
+}
+
+.yingce-tower-controls button:focus-visible {
+  outline: 2px solid #8ce4ec;
+  outline-offset: 3px;
+}
+
+.yingce-tower-loading {
+  flex: 1 0 100%;
+}
+
+@container (width < 330px) {
+  .yingce-tower-viewport {
+    min-height: 13rem;
+  }
+
+  .yingce-tower-viewport::before {
+    inset: 0.7rem;
+  }
+
+  .yingce-tower-poster {
+    padding: 0.85rem;
+  }
+
+  .yingce-tower-caption {
+    padding-inline: 0.76rem;
+  }
+}
