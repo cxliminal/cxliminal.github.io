@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, X } from 'lucide-react';
-import type { ProjectItem } from '../data/portfolioData';
+import { getProjectCategoryLabel, type CapabilityId, type ProjectItem } from '../data/portfolioData';
 import { getDomainTheme } from '../utils/domainTheme';
 
 interface ProjectModalProps {
   project: ProjectItem | null;
+  capability?: CapabilityId;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
-  onInquireSimilar: (project: ProjectItem) => void;
+  onInquireSimilar: () => void;
 }
 
 export function ProjectModal({
   project,
+  capability,
   onClose,
   onPrev,
   onNext,
@@ -47,7 +49,7 @@ export function ProjectModal({
     };
   }, [project, onClose, onNext, onPrev]);
 
-  const theme = project ? getDomainTheme(project.domain) : null;
+  const theme = capability ? getDomainTheme(capability) : null;
   const primaryActionClass = theme
     ? `inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r ${theme.gradientBar} px-4 py-2 text-xs font-semibold text-slate-950 transition-transform hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer`
     : '';
@@ -93,7 +95,7 @@ export function ProjectModal({
                 <span aria-hidden="true" className="text-white/35">
                   ·
                 </span>{' '}
-                <span className={theme.accentText}>{project.categoryLabel}</span>
+                <span className={theme.accentText}>{getProjectCategoryLabel(project)}</span>
               </p>
               <button
                 type="button"
@@ -150,7 +152,7 @@ export function ProjectModal({
                 ) : (
                   <div className="flex aspect-[16/9] w-full flex-col justify-between bg-gradient-to-br from-indigo-950/90 via-[#0E1329] to-fuchsia-950/75 p-8">
                     <span className={`font-display text-xs font-semibold ${theme.accentText} tabular-nums`}>
-                      {project.index} · {project.categoryLabel}
+                      {project.index} · {getProjectCategoryLabel(project)}
                     </span>
                     <div>
                       <p className="font-display text-2xl font-semibold text-white">
@@ -233,7 +235,7 @@ export function ProjectModal({
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               ) : (
-                <button type="button" onClick={() => onInquireSimilar(project)} className={primaryActionClass}>
+                <button type="button" onClick={onInquireSimilar} className={primaryActionClass}>
                   <span>洽谈同类项目</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>

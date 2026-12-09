@@ -1,14 +1,8 @@
-import type {
-  ProjectCategory,
-  ProjectItem,
-  SkillDomainId,
-  SkillItem,
-} from '../data/portfolioData';
+import { getProjectCategoryLabel, type ProjectCategory, type ProjectItem } from '../data/portfolioData';
 
 export interface ProjectFilterOptions {
   category: ProjectCategory;
   searchQuery?: string;
-  skillDomain?: SkillDomainId;
   projectIds?: string[] | null;
 }
 
@@ -27,19 +21,11 @@ export function filterProjects(
       return false;
     }
 
-    if (
-      options.skillDomain &&
-      options.skillDomain !== 'all' &&
-      !project.skillDomains.includes(options.skillDomain)
-    ) {
-      return false;
-    }
-
     if (query.length > 0) {
       const searchable = [
         project.title,
         project.subtitle,
-        project.categoryLabel,
+        getProjectCategoryLabel(project),
         project.summary,
         ...project.techStack,
       ]
@@ -50,11 +36,6 @@ export function filterProjects(
 
     return true;
   });
-}
-
-export function filterSkills(skills: SkillItem[], domain: SkillDomainId): SkillItem[] {
-  if (domain === 'all') return skills;
-  return skills.filter((skill) => skill.domain === domain);
 }
 
 export function getAdjacentProjectId(

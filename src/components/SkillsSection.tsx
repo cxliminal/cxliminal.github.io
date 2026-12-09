@@ -1,19 +1,21 @@
 import { motion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
 import {
-  RADAR_AXES,
+  CAPABILITIES,
+  CAPABILITY_NAMES,
+  SKILLS,
   SKILL_DOMAINS,
-  type SkillDomainId,
-  type SkillItem,
+  getCapability,
+  type CapabilityId,
+  type ProjectCategory,
 } from '../data/portfolioData';
 import { getDomainTheme } from '../utils/domainTheme';
 import { GlassCard } from './GlassCard';
 
 interface SkillsSectionProps {
-  skills: SkillItem[];
-  activeDomain: SkillDomainId;
-  onDomainChange: (domain: SkillDomainId) => void;
-  onFilterProjectsBySkill: (skill: SkillItem) => void;
+  activeDomain: ProjectCategory;
+  onDomainChange: (domain: ProjectCategory) => void;
+  onViewProjects: (id: CapabilityId) => void;
 }
 
 function polarToCartesian(cx: number, cy: number, radius: number, angleRad: number) {
@@ -27,23 +29,22 @@ function SkillRadarChart({
   activeDomain,
   onSelectDomain,
 }: {
-  activeDomain: SkillDomainId;
-  onSelectDomain: (domain: SkillDomainId) => void;
+  activeDomain: ProjectCategory;
+  onSelectDomain: (domain: ProjectCategory) => void;
 }) {
   const cx = 190;
   const cy = 172;
   const maxR = 100;
   const levels = [0.25, 0.5, 0.75, 1];
-  const count = RADAR_AXES.length;
+  const count = CAPABILITIES.length;
 
-  const dataPoints = RADAR_AXES.map((axis, i) => {
+  const dataPoints = CAPABILITIES.map((axis, i) => {
     const angle = -Math.PI / 2 + (i * Math.PI * 2) / count;
-    const isHighlighted = activeDomain === 'all' || axis.domain === activeDomain;
-    const r = (axis.score / 100) * maxR * (isHighlighted ? 1 : 0.72);
-    const theme = getDomainTheme(axis.domain);
+    const isHighlighted = activeDomain === 'all' || axis.id === activeDomain;
+    const r = (axis.score / 100) * maxR;
+    const theme = getDomainTheme(axis.id);
     return {
       ...axis,
-      angle,
       isHighlighted,
       dotColor: theme.dotColor,
       ...polarToCartesian(cx, cy, r, angle),
@@ -62,11 +63,11 @@ function SkillRadarChart({
 
       <div className="flex items-center justify-between gap-4 border-b border-white/12 pb-4">
         <div>
-          <h3 className="font-display text-base font-semibold text-white">FDE 七维能力图谱</h3>
-          <p className="mt-1 text-xs text-zinc-300/85">点击下方任意能力维度可筛选对应技术栈</p>
+          <h3 className="font-display text-base font-semibold text-white">六大能力雷达图</h3>
+          <p className="mt-1 text-xs text-zinc-300/85">选择一个维度，查看对应技术栈和作品。</p>
         </div>
         <span className="bg-gradient-to-r from-cyan-300 to-fuchsia-300 bg-clip-text text-xs font-semibold text-transparent tabular-nums">
-          7 项主轴
+          {count} 项主轴
         </span>
       </div>
 
@@ -75,7 +76,7 @@ function SkillRadarChart({
           viewBox="0 0 380 344"
           className="h-auto w-full max-w-[360px]"
           role="img"
-          aria-label="七维 FDE 工程能力雷达图，展示 Agent 智能体、Web Service、产品设计、动画视频、AIGC 管线、游戏开发与小程序 APP 能力深度"
+          aria-label={`六大能力雷达图，展示 ${CAPABILITY_NAMES}`}
         >
           <defs>
             <linearGradient id="radar-fill-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -90,9 +91,9 @@ function SkillRadarChart({
             </linearGradient>
           </defs>
 
-          {/* Concentric Heptagonal Rings */}
+          {/* Radar scale rings */}
           {levels.map((level) => {
-            const ringPts = RADAR_AXES.map((_, i) => {
+            const ringPts = CAPABILITIES.map((_, i) => {
               const angle = -Math.PI / 2 + (i * Math.PI * 2) / count;
               const p = polarToCartesian(cx, cy, maxR * level, angle);
               return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
@@ -109,7 +110,7 @@ function SkillRadarChart({
           })}
 
           {/* Axis Spokes */}
-          {RADAR_AXES.map((axis, i) => {
+          {CAPABILITIES.map((axis, i) => {
             const angle = -Math.PI / 2 + (i * Math.PI * 2) / count;
             const end = polarToCartesian(cx, cy, maxR, angle);
             return (
@@ -162,18 +163,16 @@ function SkillRadarChart({
 
       {/* Accessible Axis Quick Buttons */}
       <div className="mt-2 grid grid-cols-2 gap-2 border-t border-white/12 pt-4">
-        {RADAR_AXES.map((axis, idx) => {
-          const active = activeDomain === axis.domain;
-          const isLastOdd = idx === RADAR_AXES.length - 1 && RADAR_AXES.length % 2 === 1;
-          const theme = getDomainTheme(axis.domain);
+        {CAPABILITIES.map((axis) => {
+          const active = activeDomain === axis.id;
+          const theme = getDomainTheme(axis.id);
           return (
             <button
               key={axis.id}
               type="button"
-              onClick={() => onSelectDomain(active ? 'all' : axis.domain)}
-              className={`flex min-h-[38px] items-center justify-between rounded-xl px-3 py-1.5 text-xs transition-all cursor-pointer ${
-                isLastOdd ? 'col-span-2' : ''
-              } ${
+              aria-pressed={active}
+              onClick={() => onSelectDomain(active ? 'all' : axis.id)}
+              className={`flex min-h-[38px] items-center justify-between rounded-xl px-3 py-1.5 text-xs transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${
                 active
                   ? `text-white ring-1 ${theme.ringActive}`
                   : 'bg-white/[0.04] text-zinc-200 hover:bg-white/[0.1] hover:text-white'
@@ -197,16 +196,17 @@ function SkillRadarChart({
 }
 
 export function SkillsSection({
-  skills,
   activeDomain,
   onDomainChange,
-  onFilterProjectsBySkill,
+  onViewProjects,
 }: SkillsSectionProps) {
+  const capabilities = activeDomain === 'all' ? CAPABILITIES : [getCapability(activeDomain)];
+
   return (
     <section
       id="skills"
       aria-labelledby="skills-heading"
-      className="border-b border-white/10 py-20 lg:py-28"
+      className="scroll-mt-16 border-b border-white/10 py-20 lg:py-28"
     >
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <motion.div
@@ -218,18 +218,18 @@ export function SkillsSection({
         >
           <div>
             <p className="bg-gradient-to-r from-emerald-300 via-cyan-300 to-indigo-300 bg-clip-text text-sm font-semibold text-transparent">
-              02. 全域能力矩阵
+              02. 能力矩阵
             </p>
             <h2
               id="skills-heading"
               className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl"
             >
-              一人打通 AI、全栈、游戏与视效全链路
+              六大能力
             </h2>
           </div>
 
           <p className="max-w-md text-sm leading-relaxed text-zinc-300/90">
-            按能力域切换查看核心技术栈与项目交付深度，支持一键跳转至对应实战案例。
+            按 {CAPABILITY_NAMES} 查看技术栈和相关作品。
           </p>
         </motion.div>
 
@@ -278,11 +278,13 @@ export function SkillsSection({
 
           {/* Right: Frosted-Glass Skill Cards with Animated Gradient Bars */}
           <div className="space-y-4 lg:col-span-7">
-            {skills.map((skill, idx) => {
-              const theme = getDomainTheme(skill.domain);
+            {capabilities.map((capability, idx) => {
+              const skill = SKILLS[capability.id];
+              const theme = getDomainTheme(capability.id);
               return (
                 <motion.div
-                  key={skill.id}
+                  key={capability.id}
+                  data-capability-id={capability.id}
                   layout
                   initial={{ opacity: 0, y: 14 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -296,7 +298,7 @@ export function SkillsSection({
                           {skill.name}
                         </h3>
                         <p className="mt-1 text-xs text-zinc-300/85">
-                          <span className={theme.accentText}>{skill.domainLabel}</span>{' '}
+                          <span className={theme.accentText}>{capability.label}</span>{' '}
                           <span aria-hidden="true" className="text-white/30">
                             ·
                           </span>{' '}
@@ -306,7 +308,7 @@ export function SkillsSection({
                       <span
                         className={`bg-gradient-to-r ${theme.gradientText} bg-clip-text font-display text-base font-bold text-transparent tabular-nums`}
                       >
-                        {skill.proficiency}%
+                        {capability.score}%
                       </span>
                     </div>
 
@@ -317,7 +319,7 @@ export function SkillsSection({
                     >
                       <motion.div
                         initial={{ scaleX: 0 }}
-                        whileInView={{ scaleX: skill.proficiency / 100 }}
+                        whileInView={{ scaleX: capability.score / 100 }}
                         viewport={{ once: true, amount: 0.3 }}
                         transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
                         className={`h-full origin-left rounded-full bg-gradient-to-r ${theme.gradientBar}`}
@@ -332,10 +334,10 @@ export function SkillsSection({
                       <span className="text-zinc-400">{skill.tools.join(' / ')}</span>
                       <button
                         type="button"
-                        onClick={() => onFilterProjectsBySkill(skill)}
+                        onClick={() => onViewProjects(capability.id)}
                         className={`inline-flex min-h-[36px] items-center gap-1 font-semibold ${theme.accentText} transition-colors hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`}
                       >
-                        <span>查看关联项目（{skill.relatedProjectIds.length}）</span>
+                        <span>查看相关作品</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>

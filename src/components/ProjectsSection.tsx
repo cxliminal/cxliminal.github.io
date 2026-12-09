@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { ArrowDown, ArrowUpRight, Search, X } from 'lucide-react';
 import {
   PROJECT_CATEGORIES,
+  getProjectCategoryLabel,
   type ProjectCategory,
   type ProjectItem,
 } from '../data/portfolioData';
@@ -14,7 +15,6 @@ interface ProjectsSectionProps {
   projects: ProjectItem[];
   activeCategory: ProjectCategory;
   searchQuery: string;
-  activeSkillLabel: string | null;
   onCategoryChange: (category: ProjectCategory) => void;
   onSearchChange: (query: string) => void;
   onResetFilters: () => void;
@@ -193,7 +193,7 @@ function ProjectCardMedia({ project }: { project: ProjectItem }) {
         <span className="font-display text-xs text-zinc-400 tabular-nums">{project.index}</span>
         <div>
           <p className="font-display text-lg font-semibold text-white">{project.title}</p>
-          <p className="mt-1 text-xs text-zinc-400">{project.categoryLabel}</p>
+          <p className="mt-1 text-xs text-zinc-400">{getProjectCategoryLabel(project)}</p>
         </div>
       </div>
     );
@@ -214,15 +214,14 @@ export function ProjectsSection({
   projects,
   activeCategory,
   searchQuery,
-  activeSkillLabel,
   onCategoryChange,
   onSearchChange,
   onResetFilters,
   onSelectProject,
 }: ProjectsSectionProps) {
   const hasFilters =
-    activeCategory !== 'all' || searchQuery.trim().length > 0 || activeSkillLabel !== null;
-  const showGames = activeSkillLabel === null && (activeCategory === 'all' || activeCategory === 'game');
+    activeCategory !== 'all' || searchQuery.trim().length > 0;
+  const showGames = activeCategory === 'all' || activeCategory === 'game';
 
   return (
     <section
@@ -333,26 +332,6 @@ export function ProjectsSection({
           </a>
         )}
 
-        {/* Active Cross-Skill Filter Indicator */}
-        {activeSkillLabel && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-400/40 bg-gradient-to-r from-indigo-500/18 via-cyan-500/15 to-fuchsia-500/12 px-4 py-3 text-sm text-zinc-100 backdrop-blur-xl"
-          >
-            <span>
-              当前按技能关联筛选：<strong className="font-semibold text-white">{activeSkillLabel}</strong>
-            </span>
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="text-xs font-semibold text-cyan-300 underline underline-offset-4 hover:text-white cursor-pointer"
-            >
-              显示全部项目
-            </button>
-          </motion.div>
-        )}
-
         {/* Dynamic Frosted-Glass Bento Grid */}
         {projects.length === 0 && !showGames && (
           <GlassCard className="mt-12 flex flex-col items-center justify-center px-6 py-16 text-center">
@@ -382,9 +361,9 @@ export function ProjectsSection({
               const spanWide =
                 project.featured &&
                 activeCategory === 'all' &&
-                !searchQuery.trim() &&
-                !activeSkillLabel;
-              const theme = getDomainTheme(project.domain);
+                !searchQuery.trim();
+              const category = project.categories.find((id) => id === activeCategory) ?? project.categories[0];
+              const theme = getDomainTheme(category);
               const cardContent = (
                 <>
                   {/* Visual Media Surface */}
@@ -415,7 +394,7 @@ export function ProjectsSection({
                           <span aria-hidden="true" className="text-white/30">
                             ·
                           </span>{' '}
-                          <span className={theme.accentText}>{project.categoryLabel}</span>
+                          <span className={theme.accentText}>{getProjectCategoryLabel(project)}</span>
                         </span>
                         <span className="inline-flex items-center gap-1 text-zinc-200 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white">
                           <span>{project.liveUrl ? '查看专题' : '案例详情'}</span>

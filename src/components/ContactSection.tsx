@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, ArrowUp, Check, Copy, Send } from 'lucide-react';
-import { CONTACT_EMAIL, PROJECT_INQUIRY_TYPES } from '../data/portfolioData';
+import { CAPABILITY_NAMES, CONTACT_EMAIL, PROJECT_INQUIRY_TYPES } from '../data/portfolioData';
 import {
   validateContactForm,
   type ContactFormInput,
@@ -9,14 +9,14 @@ import {
 import { GlassCard } from './GlassCard';
 
 interface ContactSectionProps {
-  preselectedType?: string;
+  suggestedInquiry?: { type: string };
 }
 
-export function ContactSection({ preselectedType }: ContactSectionProps) {
+export function ContactSection({ suggestedInquiry }: ContactSectionProps) {
   const [formState, setFormState] = useState<ContactFormInput>({
     name: '',
     email: '',
-    projectType: preselectedType || PROJECT_INQUIRY_TYPES[0],
+    projectType: suggestedInquiry?.type ?? PROJECT_INQUIRY_TYPES[0],
     message: '',
   });
   const [errors, setErrors] = useState<Partial<Record<keyof ContactFormInput, string>>>({});
@@ -24,11 +24,11 @@ export function ContactSection({ preselectedType }: ContactSectionProps) {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   useEffect(() => {
-    if (preselectedType) {
-      setFormState((prev) => ({ ...prev, projectType: preselectedType }));
+    if (suggestedInquiry) {
+      setFormState((prev) => ({ ...prev, projectType: suggestedInquiry.type }));
       setSubmittedRecord(null);
     }
-  }, [preselectedType]);
+  }, [suggestedInquiry]);
 
   const handleCopyEmail = async () => {
     try {
@@ -76,7 +76,7 @@ export function ContactSection({ preselectedType }: ContactSectionProps) {
       <section
         id="contact"
         aria-labelledby="contact-heading"
-        className="border-b border-white/10 py-20 lg:py-28"
+        className="scroll-mt-16 border-b border-white/10 py-20 lg:py-28"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
@@ -96,10 +96,10 @@ export function ContactSection({ preselectedType }: ContactSectionProps) {
                   id="contact-heading"
                   className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl"
                 >
-                  有 Agent、全端应用、游戏或视效需求？欢迎聊聊。
+                  聊聊你想落地的项目
                 </h2>
                 <p className="mt-4 text-sm leading-relaxed text-zinc-300/90">
-                  无论是 AI 智能体一线部署、Web Service 后端架构、小程序/小游戏/APP 全端开发，还是产品设计、AIGC 工作流与动画视频制作，我都可以提供端到端落地方案。
+                  我可以参与 {CAPABILITY_NAMES} 六类项目，从业务需求拆解推进到开发与上线。
                 </p>
 
                 <GlassCard glowColor="rgba(56, 189, 248, 0.2)" className="mt-8 p-5">
@@ -307,7 +307,7 @@ export function ContactSection({ preselectedType }: ContactSectionProps) {
                         }}
                         aria-invalid={Boolean(errors.message)}
                         aria-describedby={errors.message ? 'contact-message-error' : undefined}
-                        placeholder="请简述项目场景（如 AI Agent 落地、小程序/APP、游戏研发、AIGC 或视频制作）、预期周期与目标…"
+                        placeholder="请简述项目场景、预期目标和交付时间…"
                         className="mt-2 w-full rounded-xl border border-white/15 bg-[#070B1A]/75 px-3.5 py-2.5 text-sm leading-relaxed text-white placeholder:text-zinc-500 transition-colors focus:border-cyan-400/75 focus:outline-none focus:ring-2 focus:ring-cyan-400/20"
                       />
                       {errors.message && (
@@ -348,7 +348,7 @@ export function ContactSection({ preselectedType }: ContactSectionProps) {
               精选作品
             </a>
             <a href="#skills" className="transition-colors hover:text-white">
-              技能矩阵
+              六大能力
             </a>
             <a href="#experience" className="transition-colors hover:text-white">
               工作履历

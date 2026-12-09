@@ -1,21 +1,26 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
-import type { ProjectItem } from '../data/portfolioData';
+import type { Capability, CapabilityId, ProjectItem } from '../data/portfolioData';
 import { getDomainTheme } from '../utils/domainTheme';
 import { GlassCard } from './GlassCard';
 
 interface HeroShowcaseCardProps {
-  projects: ProjectItem[];
+  showcases: { capability: Capability; project: ProjectItem }[];
   activeIndex: number;
   isPaused: boolean;
   cycleDurationMs: number;
   onActiveIndexChange: (index: number) => void;
   onPauseChange: (paused: boolean) => void;
-  onSelectProject: (project: ProjectItem) => void;
+  onSelectProject: (project: ProjectItem, category: CapabilityId) => void;
 }
 
+const MOBILE_SHOWCASE_SUBTITLES: Partial<Record<CapabilityId, string>> = {
+  miniapp: '轻舟生活的微信小程序覆盖商城、社区与线下扫码核销。',
+  app: '轻舟生活的 iOS 和 Android APP 支持手势过渡、蓝牙硬件直连与离线缓存。',
+};
+
 export function HeroShowcaseCard({
-  projects,
+  showcases,
   activeIndex,
   isPaused,
   cycleDurationMs,
@@ -23,11 +28,11 @@ export function HeroShowcaseCard({
   onPauseChange,
   onSelectProject,
 }: HeroShowcaseCardProps) {
-  const currentProject = projects[activeIndex] ?? projects[0];
-  const theme = getDomainTheme(currentProject.domain);
+  const { capability, project: currentProject } = showcases[activeIndex];
+  const theme = getDomainTheme(capability.id);
 
   const handleStep = (delta: number) => {
-    const normalized = ((activeIndex + delta) % projects.length + projects.length) % projects.length;
+    const normalized = ((activeIndex + delta) % showcases.length + showcases.length) % showcases.length;
     onActiveIndexChange(normalized);
   };
 
@@ -47,10 +52,10 @@ export function HeroShowcaseCard({
           <p className="text-xs font-medium text-zinc-300">
             FDE 实战精选 <span aria-hidden="true" className="text-white/30">·</span>{' '}
             <span className={`font-semibold tabular-nums ${theme.accentText}`}>
-              {currentProject.index} / 0{projects.length}
+              {String(activeIndex + 1).padStart(2, '0')} / {String(showcases.length).padStart(2, '0')}
             </span>{' '}
             <span aria-hidden="true" className="text-white/30">·</span>{' '}
-            <span className="text-zinc-200">{currentProject.categoryLabel}</span>
+            <span className="text-zinc-200">{capability.label}</span>
           </p>
 
           <div className="flex items-center gap-1.5">
@@ -77,9 +82,10 @@ export function HeroShowcaseCard({
         <div className="relative flex-1 overflow-hidden rounded-xl border border-white/12 bg-[#070A18]/85">
           <AnimatePresence mode="wait">
             <motion.div
-              key={currentProject.id}
+              key={capability.id}
               data-testid="hero-showcase-slide"
               data-project-id={currentProject.id}
+              data-capability-id={capability.id}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
@@ -102,7 +108,7 @@ export function HeroShowcaseCard({
                 ) : currentProject.id === 'arcstudio-product' ? (
                   <div className="relative flex h-full w-full flex-col justify-between bg-gradient-to-br from-indigo-950/90 via-[#0E1329] to-fuchsia-950/75 p-6">
                     <span className={`text-xs font-semibold ${theme.accentText}`}>
-                      {currentProject.index} · {currentProject.categoryLabel}
+                      {currentProject.index} · {capability.label}
                     </span>
                     <div className="grid grid-cols-3 gap-3">
                       <div className="rounded-lg border border-white/15 bg-white/[0.06] p-3.5 backdrop-blur-md">
@@ -122,7 +128,7 @@ export function HeroShowcaseCard({
                 ) : (
                   <div className="flex h-full flex-col justify-center gap-2 bg-gradient-to-br from-indigo-950/90 via-[#0E1329] to-fuchsia-950/75 p-6">
                     <span className={`text-xs font-semibold ${theme.accentText}`}>
-                      {currentProject.index} · {currentProject.categoryLabel}
+                      {currentProject.index} · {capability.label}
                     </span>
                     <p className="font-display text-xl font-semibold text-white">
                       {currentProject.title}
@@ -161,7 +167,7 @@ export function HeroShowcaseCard({
                     {currentProject.title}
                   </h2>
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-300 sm:text-sm">
-                    {currentProject.subtitle}
+                    {MOBILE_SHOWCASE_SUBTITLES[capability.id] ?? currentProject.subtitle}
                   </p>
                 </div>
 
@@ -172,7 +178,7 @@ export function HeroShowcaseCard({
 
                   <button
                     type="button"
-                    onClick={() => onSelectProject(currentProject)}
+                    onClick={() => onSelectProject(currentProject, capability.id)}
                     className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-gradient-to-r ${theme.gradientBar} px-4 py-1.5 text-xs font-semibold text-slate-950 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300`}
                   >
                     <span>查看完整案例</span>
@@ -184,17 +190,18 @@ export function HeroShowcaseCard({
           </AnimatePresence>
         </div>
 
-        {/* Subtle 7-Segment Luminous Progress Rail (Synced with Left Capability Dock) */}
+        {/* Capability carousel progress */}
         <div
           aria-hidden="true"
-          className="mt-3.5 grid grid-cols-7 gap-1.5"
+          data-testid="hero-capability-progress"
+          className="mt-3.5 grid grid-cols-6 gap-1.5"
         >
-          {projects.map((project, idx) => {
+          {showcases.map((item, idx) => {
             const isCurrent = idx === activeIndex;
             const isPast = idx < activeIndex;
             return (
               <div
-                key={project.id}
+                key={item.capability.id}
                 className="relative h-1 overflow-hidden rounded-full bg-white/10"
               >
                 {isPast && (
@@ -202,7 +209,7 @@ export function HeroShowcaseCard({
                 )}
                 {isCurrent && (
                   <motion.div
-                    key={`progress-${currentProject.id}-${isPaused ? 'paused' : 'run'}`}
+                    key={`progress-${capability.id}-${isPaused ? 'paused' : 'run'}`}
                     initial={{ scaleX: isPaused ? 1 : 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{

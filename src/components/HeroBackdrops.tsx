@@ -1,4 +1,4 @@
-import type { DomainKey } from '../utils/domainTheme';
+import type { CapabilityId } from '../data/portfolioData';
 
 interface AuroraPalette {
   primary: string;
@@ -8,8 +8,8 @@ interface AuroraPalette {
   horizonLine: string;
 }
 
-const DOMAIN_AURORA_PALETTES: Record<DomainKey, AuroraPalette> = {
-  'agent-aigc': {
+const DOMAIN_AURORA_PALETTES: Record<CapabilityId, AuroraPalette> = {
+  agent: {
     primary:
       'radial-gradient(ellipse 68% 60% at 50% 50%, rgba(99, 102, 241, 0.34) 0%, rgba(56, 189, 248, 0.16) 44%, transparent 74%)',
     secondary:
@@ -19,7 +19,7 @@ const DOMAIN_AURORA_PALETTES: Record<DomainKey, AuroraPalette> = {
     pointerHalo: 'rgba(56, 189, 248, 0.13)',
     horizonLine: 'via-cyan-300/35',
   },
-  'web-service': {
+  web: {
     primary:
       'radial-gradient(ellipse 68% 60% at 50% 50%, rgba(59, 130, 246, 0.34) 0%, rgba(99, 102, 241, 0.16) 45%, transparent 74%)',
     secondary:
@@ -29,7 +29,7 @@ const DOMAIN_AURORA_PALETTES: Record<DomainKey, AuroraPalette> = {
     pointerHalo: 'rgba(129, 140, 248, 0.14)',
     horizonLine: 'via-indigo-300/35',
   },
-  'mobile-miniapp': {
+  miniapp: {
     primary:
       'radial-gradient(ellipse 68% 60% at 50% 50%, rgba(16, 185, 129, 0.3) 0%, rgba(20, 184, 166, 0.14) 45%, transparent 74%)',
     secondary:
@@ -39,7 +39,17 @@ const DOMAIN_AURORA_PALETTES: Record<DomainKey, AuroraPalette> = {
     pointerHalo: 'rgba(52, 211, 153, 0.13)',
     horizonLine: 'via-emerald-300/35',
   },
-  'game-dev': {
+  app: {
+    primary:
+      'radial-gradient(ellipse 68% 60% at 50% 50%, rgba(249, 115, 22, 0.3) 0%, rgba(245, 158, 11, 0.14) 45%, transparent 74%)',
+    secondary:
+      'radial-gradient(ellipse 64% 58% at 50% 50%, rgba(234, 88, 12, 0.22) 0%, rgba(129, 140, 248, 0.1) 46%, transparent 74%)',
+    tertiary:
+      'radial-gradient(ellipse 72% 54% at 50% 50%, rgba(251, 191, 36, 0.16) 0%, transparent 72%)',
+    pointerHalo: 'rgba(251, 146, 60, 0.15)',
+    horizonLine: 'via-orange-300/35',
+  },
+  game: {
     primary:
       'radial-gradient(ellipse 68% 60% at 50% 50%, rgba(192, 38, 211, 0.28) 0%, rgba(244, 114, 182, 0.14) 45%, transparent 74%)',
     secondary:
@@ -49,7 +59,7 @@ const DOMAIN_AURORA_PALETTES: Record<DomainKey, AuroraPalette> = {
     pointerHalo: 'rgba(232, 121, 249, 0.13)',
     horizonLine: 'via-fuchsia-300/35',
   },
-  'design-motion': {
+  aigc: {
     primary:
       'radial-gradient(ellipse 68% 60% at 50% 50%, rgba(139, 92, 246, 0.32) 0%, rgba(244, 114, 182, 0.16) 45%, transparent 74%)',
     secondary:
@@ -62,7 +72,7 @@ const DOMAIN_AURORA_PALETTES: Record<DomainKey, AuroraPalette> = {
 };
 
 interface HeroAuroraBackdropProps {
-  domain: DomainKey;
+  domain: CapabilityId;
   pointerPos: { x: number; y: number; active: boolean };
 }
 

@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECT_CATEGORIES, PROJECTS, RADAR_AXES, SKILLS } from '../data/portfolioData';
+import { CAPABILITIES, PROJECT_CATEGORIES, PROJECT_INQUIRY_TYPES, PROJECTS, SKILLS, SKILL_DOMAINS } from '../data/portfolioData';
 import {
   filterProjects,
-  filterSkills,
   getAdjacentProjectId,
   validateContactForm,
 } from './portfolioLogic';
@@ -37,16 +36,18 @@ test('filterProjects applies the portfolio categories, search query, and linked 
   );
 });
 
-test('filterSkills covers all 7 FDE disciplines and filters cleanly by domain', () => {
-  assert.equal(RADAR_AXES.length, 7);
-  assert.equal(filterSkills(SKILLS, 'all').length, 7);
+test('the six capabilities share an order across projects, skills, inquiry types, and the homepage', () => {
+  const capabilityIds = CAPABILITIES.map(({ id }) => id);
+  assert.deepEqual(capabilityIds, ['agent', 'aigc', 'miniapp', 'app', 'game', 'web']);
+  assert.deepEqual(SKILL_DOMAINS.slice(1).map(({ id }) => id), capabilityIds);
+  assert.deepEqual(Object.keys(SKILLS), capabilityIds);
+  assert.deepEqual(PROJECT_INQUIRY_TYPES.slice(0, -1), CAPABILITIES.map(({ inquiryType }) => inquiryType));
 
-  const gameSkills = filterSkills(SKILLS, 'game-dev');
-  assert.equal(gameSkills.length, 1);
-  assert.equal(gameSkills[0].id, 'skill-game');
-
-  const agentSkills = filterSkills(SKILLS, 'agent-aigc');
-  assert.equal(agentSkills.length, 2);
+  for (const { id, featuredProjectId, score } of CAPABILITIES) {
+    assert.ok(filterProjects(PROJECTS, { category: id }).some((project) => project.id === featuredProjectId));
+    assert.ok(score > 0 && score <= 100);
+  }
+  assert.equal(CAPABILITIES[2].score, CAPABILITIES[3].score);
 });
 
 test('getAdjacentProjectId wraps smoothly at list boundaries', () => {
@@ -75,7 +76,7 @@ test('validateContactForm enforces all required fields and email format', () => 
   const badEmailResult = validateContactForm({
     name: '陈默',
     email: 'invalid-email',
-    projectType: 'AI Agent 智能体定制与一线部署',
+    projectType: PROJECT_INQUIRY_TYPES[0],
     message: '需要定制企业级多 Agent 智能体与小程序端集成，预计周期 6 周。',
   });
   assert.equal(badEmailResult.valid, false);
@@ -84,7 +85,7 @@ test('validateContactForm enforces all required fields and email format', () => 
   const validResult = validateContactForm({
     name: '陈默',
     email: 'chenmo@studio.io',
-    projectType: 'AI Agent 智能体定制与一线部署',
+    projectType: PROJECT_INQUIRY_TYPES[0],
     message: '需要定制企业级多 Agent 智能体与小程序端集成，预计周期 6 周。',
   });
   assert.equal(validResult.valid, true);

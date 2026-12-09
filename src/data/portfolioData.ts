@@ -1,15 +1,28 @@
-export const PROJECT_CATEGORIES = [
-  { id: 'all', label: '全部项目' },
-  { id: 'agent', label: 'Agent' },
-  { id: 'aigc', label: 'AIGC' },
-  { id: 'miniapp', label: '小程序' },
-  { id: 'app', label: 'APP' },
-  { id: 'game', label: '游戏' },
-  { id: 'web', label: 'Web' },
+export const CAPABILITIES = [
+  { id: 'agent', label: 'Agent', score: 95, featuredProjectId: 'yingce-agent', inquiryType: 'Agent 智能体与工作流' },
+  { id: 'aigc', label: 'AIGC', score: 94, featuredProjectId: 'musepipe-aigc', inquiryType: 'AIGC 内容与生成工作流' },
+  { id: 'miniapp', label: '小程序', score: 92, featuredProjectId: 'qingzhou-miniapp', inquiryType: '小程序开发' },
+  { id: 'app', label: 'APP', score: 92, featuredProjectId: 'qingzhou-miniapp', inquiryType: 'APP 开发' },
+  { id: 'game', label: '游戏', score: 91, featuredProjectId: 'starfall-game', inquiryType: '游戏开发' },
+  { id: 'web', label: 'Web', score: 93, featuredProjectId: 'fluxgrid-service', inquiryType: 'Web 产品与服务' },
 ] as const;
 
-export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number]['id'];
-type WorkCategory = Exclude<ProjectCategory, 'all'>;
+export type Capability = (typeof CAPABILITIES)[number];
+export type CapabilityId = Capability['id'];
+export type ProjectCategory = CapabilityId | 'all';
+
+export const CAPABILITY_NAMES = CAPABILITIES.map(({ label }) => label).join('、');
+
+export const PROJECT_CATEGORIES = [{ id: 'all', label: '全部项目' }, ...CAPABILITIES] as const;
+export const SKILL_DOMAINS = [{ id: 'all', label: '全部能力' }, ...CAPABILITIES] as const;
+
+export function getCapability(id: CapabilityId) {
+  return CAPABILITIES.find((capability) => capability.id === id)!;
+}
+
+export function getProjectCategoryLabel(project: ProjectItem) {
+  return project.categories.map((id) => getCapability(id).label).join(' / ');
+}
 
 export interface ProjectMetric {
   value: string;
@@ -21,9 +34,7 @@ export interface ProjectItem {
   index: string;
   title: string;
   subtitle: string;
-  domain: Exclude<SkillDomainId, 'all'>;
-  categories: readonly [WorkCategory, ...WorkCategory[]];
-  categoryLabel: string;
+  categories: readonly [CapabilityId, ...CapabilityId[]];
   year: string;
   duration: string;
   role: string;
@@ -36,37 +47,16 @@ export interface ProjectItem {
   architecture: string;
   outcome: string;
   techStack: string[];
-  skillDomains: SkillDomainId[];
   metrics: ProjectMetric[];
   liveUrl?: string;
   repoUrl?: string;
 }
 
-export type SkillDomainId =
-  | 'all'
-  | 'agent-aigc'
-  | 'web-service'
-  | 'mobile-miniapp'
-  | 'game-dev'
-  | 'design-motion';
-
 export interface SkillItem {
-  id: string;
   name: string;
-  domain: Exclude<SkillDomainId, 'all'>;
-  domainLabel: string;
-  proficiency: number;
   years: string;
   summary: string;
   tools: string[];
-  relatedProjectIds: string[];
-}
-
-export interface RadarAxis {
-  id: string;
-  label: string;
-  domain: Exclude<SkillDomainId, 'all'>;
-  score: number;
 }
 
 export interface ExperienceItem {
@@ -81,7 +71,7 @@ export interface ExperienceItem {
 }
 
 export const HERO_METRICS = [
-  { value: '7 大域', label: 'AI、后端、游戏、全端与视效贯通' },
+  { value: `${CAPABILITIES.length} 大能力`, label: CAPABILITY_NAMES },
   { value: '36+ 个', label: 'FDE 一线部署交付商业项目' },
   { value: '120 万+', label: '小程序、小游戏与 APP 累计用户' },
   { value: '14 天', label: '从 0-1 原型设计到生产上线周期' },
@@ -93,9 +83,7 @@ export const PROJECTS: ProjectItem[] = [
     index: '01',
     title: 'Nexus Ops 企业级多 Agent 智能体协同平台',
     subtitle: '深入客户一线部署的多智能体任务编排、工具调用与 RAG 知识执行系统',
-    domain: 'agent-aigc',
     categories: ['agent'],
-    categoryLabel: 'Agent 智能体',
     year: '2025',
     duration: '3 个月',
     role: 'FDE 前沿部署工程师 / 主架构师',
@@ -112,7 +100,6 @@ export const PROJECTS: ProjectItem[] = [
     outcome:
       '核心运营工单自动闭环率达 78%，跨系统人工核对耗时降低 84%，上线 8 周内推广至客户 5 个核心业务大区。',
     techStack: ['LangGraph', 'MCP Protocol', 'Python', 'TypeScript', 'RAG', 'PostgreSQL'],
-    skillDomains: ['agent-aigc', 'web-service'],
     metrics: [
       { value: '78%', label: '复杂业务工单自动闭环率' },
       { value: '-84%', label: '跨系统人工流转耗时下降' },
@@ -124,9 +111,7 @@ export const PROJECTS: ProjectItem[] = [
     index: '02',
     title: 'FluxGrid 高并发云原生 Web Service 中台',
     subtitle: '面向多端客户端与 AI 推理流的分布式 API 网关、事件总线与实时服务集群',
-    domain: 'web-service',
     categories: ['web'],
-    categoryLabel: 'Web Service',
     year: '2025',
     duration: '5 个月',
     role: '全栈与后端架构负责人',
@@ -143,7 +128,6 @@ export const PROJECTS: ProjectItem[] = [
     outcome:
       '平稳支撑 25,000+ QPS 峰值吞吐，P99 接口延迟降至 38ms，全年生产服务可用性稳定在 99.97%。',
     techStack: ['Go', 'Node.js', 'PostgreSQL', 'Redis', 'Docker', 'Kubernetes'],
-    skillDomains: ['web-service'],
     metrics: [
       { value: '25,000+', label: '峰值稳定承载 QPS 吞吐' },
       { value: '38 ms', label: '核心接口 P99 响应延迟' },
@@ -155,9 +139,7 @@ export const PROJECTS: ProjectItem[] = [
     index: '03',
     title: 'MusePipe 工业级 AIGC 视觉与短片生成管线',
     subtitle: '定制化 ComfyUI 节点集群、品牌风格 LoRA 与多模态营销视频生产平台',
-    domain: 'agent-aigc',
     categories: ['aigc'],
-    categoryLabel: 'AIGC 管线',
     year: '2025',
     duration: '4 个月',
     role: 'AIGC 工程与产品主创',
@@ -174,7 +156,6 @@ export const PROJECTS: ProjectItem[] = [
     outcome:
       '新品视觉与短视频素材交付周期从 2 周压缩至 1 天，单季内容制作综合成本降低 72%，品牌审核一次通过率达 91%。',
     techStack: ['ComfyUI', 'Flux / SDXL', 'ControlNet', 'Video Gen', 'Python', 'React'],
-    skillDomains: ['agent-aigc', 'design-motion'],
     metrics: [
       { value: '-72%', label: '商业视觉与短片制作成本下降' },
       { value: '91%', label: '品牌资产一致性审核通过率' },
@@ -186,9 +167,7 @@ export const PROJECTS: ProjectItem[] = [
     index: '04',
     title: '星穹突围 · 微信小游戏与跨端 3D 动作游艺',
     subtitle: '融合自定义流体特效着色器、爽快打击手感与多人联机的轻量化 3D 动作游戏',
-    domain: 'game-dev',
     categories: ['game'],
-    categoryLabel: '游戏与小游戏',
     year: '2024',
     duration: '6 个月',
     role: '主程 / 游戏交互与技术美术',
@@ -205,7 +184,6 @@ export const PROJECTS: ProjectItem[] = [
     outcome:
       '微信小游戏上线首月自然新增突破 48 万玩家，次日留存达 43.5%，中端机型稳定 60fps 运行。',
     techStack: ['Unity / Cocos', 'C# / TypeScript', 'GLSL Shader', '微信小游戏', '帧同步'],
-    skillDomains: ['game-dev', 'mobile-miniapp'],
     metrics: [
       { value: '48 万+', label: '微信小游戏首月自然新增玩家' },
       { value: '3.8 MB', label: '极限优化后的核心首包体积' },
@@ -217,9 +195,7 @@ export const PROJECTS: ProjectItem[] = [
     index: '05',
     title: '轻舟生活 · 微信小程序与全端原生 APP 套件',
     subtitle: '一套业务内核覆盖微信小程序、iOS 与 Android 原生体验的消费级产品矩阵',
-    domain: 'mobile-miniapp',
     categories: ['miniapp', 'app'],
-    categoryLabel: '小程序与 APP',
     year: '2024',
     duration: '5 个月',
     role: '全端产品与移动研发负责人',
@@ -236,7 +212,6 @@ export const PROJECTS: ProjectItem[] = [
     outcome:
       '累计服务 72 万+ 注册会员，小程序扫码核销转化率提升 36%，App Store 持续保持 4.9 分用户评价。',
     techStack: ['微信小程序', 'Flutter / React Native', 'TypeScript', '微信支付', 'Swift / Kotlin'],
-    skillDomains: ['mobile-miniapp', 'design-motion'],
     metrics: [
       { value: '72 万+', label: '小程序与 APP 累计注册会员' },
       { value: '+36%', label: '线下扫码与核销转化率提升' },
@@ -248,9 +223,7 @@ export const PROJECTS: ProjectItem[] = [
     index: '06',
     title: 'Veloce 旗舰硬件新品发布 CG 动画与宣传片',
     subtitle: '涵盖创意脚本、3D 流体与材质模拟、剪辑调色及声效设计的商业级发布影片',
-    domain: 'design-motion',
     categories: ['aigc'],
-    categoryLabel: '动画视频',
     year: '2024',
     duration: '6 周',
     role: '动态导演与 3D 视效制作',
@@ -267,7 +240,6 @@ export const PROJECTS: ProjectItem[] = [
     outcome:
       '发布会主片全网自然播放量突破 340 万次，助力新品首发 48 小时预售额达成目标的 210%。',
     techStack: ['Blender / C4D', 'After Effects', 'DaVinci Resolve', 'Houdini / Fluid', 'AIGC Previz'],
-    skillDomains: ['design-motion', 'agent-aigc'],
     metrics: [
       { value: '340 万+', label: '新品发布影片全网播放量' },
       { value: '210%', label: '新品 48 小时预售目标达成率' },
@@ -279,9 +251,7 @@ export const PROJECTS: ProjectItem[] = [
     index: '07',
     title: 'ArcStudio 端到端产品设计架构与多端体验体系',
     subtitle: '从业务流程重构、信息架构、高保真交互原型到跨端 Design Token 落地',
-    domain: 'design-motion',
     categories: ['web'],
-    categoryLabel: '产品设计',
     year: '2025',
     duration: '10 周',
     role: '产品设计师与设计工程负责人',
@@ -297,7 +267,6 @@ export const PROJECTS: ProjectItem[] = [
     outcome:
       '客户首日激活完成率提升 54%，核心高频任务平均完成时间减少 48%，研发与设计交付对齐耗时缩短一半。',
     techStack: ['产品架构', 'Figma Variables', '交互原型', 'Design Tokens', '可用性测试'],
-    skillDomains: ['design-motion', 'web-service'],
     metrics: [
       { value: '+54%', label: '新客户首日核心流程激活率' },
       { value: '-48%', label: '高频任务平均操作耗时下降' },
@@ -309,9 +278,7 @@ export const PROJECTS: ProjectItem[] = [
     index: '08',
     title: '赢策 · 电商增长工作台',
     subtitle: '面向电商内容团队的多专家 Agent 工作台',
-    domain: 'agent-aigc',
     categories: ['agent'],
-    categoryLabel: 'Agent 智能体',
     year: '2026',
     duration: '专题展示',
     role: '工作台与交互展示',
@@ -324,7 +291,6 @@ export const PROJECTS: ProjectItem[] = [
     architecture: '用四个专家团承接场景，连接 AI 对话、专职员工、技能库、资料库和报告库。',
     outcome: '专题通过九张实机截图和四组交互样例展示工作台的主要使用场景。',
     techStack: ['多 Agent', 'MCP', 'React', 'Three.js'],
-    skillDomains: ['agent-aigc', 'web-service'],
     metrics: [
       { value: '4 组', label: '增长专家团' },
       { value: '9 张', label: '工作台实机截图' },
@@ -334,111 +300,44 @@ export const PROJECTS: ProjectItem[] = [
   },
 ];
 
-export const SKILL_DOMAINS: { id: SkillDomainId; label: string }[] = [
-  { id: 'all', label: '全部 7 大能力' },
-  { id: 'agent-aigc', label: 'Agent 与 AIGC' },
-  { id: 'web-service', label: 'Web Service' },
-  { id: 'mobile-miniapp', label: '小程序与 APP' },
-  { id: 'game-dev', label: '游戏与小游戏' },
-  { id: 'design-motion', label: '产品与动画视频' },
-];
-
-export const SKILLS: SkillItem[] = [
-  {
-    id: 'skill-agent',
-    name: 'AI Agent 智能体研发与一线部署',
-    domain: 'agent-aigc',
-    domainLabel: 'Agent 与 AIGC',
-    proficiency: 95,
+export const SKILLS: Record<CapabilityId, SkillItem> = {
+  agent: {
+    name: 'Agent 智能体研发与一线部署',
     years: '核心专长',
-    summary:
-      'Multi-Agent 任务编排、MCP 工具协议接入、企业私有 RAG 检索增强、Function Calling 权限控制与可观测评估闭环。',
+    summary: '研发多 Agent 任务编排、MCP 工具调用、企业知识检索和可观测评估，让智能体能在业务流程中可靠执行。',
     tools: ['LangGraph', 'MCP', 'Python', 'TypeScript', 'RAG / Eval'],
-    relatedProjectIds: ['nexus-agent', 'musepipe-aigc', 'yingce-agent'],
   },
-  {
-    id: 'skill-web-service',
-    name: '高并发 Web Service 与云原生全栈',
-    domain: 'web-service',
-    domainLabel: 'Web Service',
-    proficiency: 93,
-    years: '6 年经验',
-    summary:
-      '分布式 REST/GraphQL/gRPC 服务设计、实时 SSE/WebSocket 流式网关、数据库建模与 Docker/K8s 自动化部署。',
-    tools: ['Go', 'Node.js', 'React 19', 'PostgreSQL', 'Redis', 'Kubernetes'],
-    relatedProjectIds: ['fluxgrid-service', 'nexus-agent'],
-  },
-  {
-    id: 'skill-aigc',
-    name: 'AIGC 商业生成工作流与模型微调',
-    domain: 'agent-aigc',
-    domainLabel: 'Agent 与 AIGC',
-    proficiency: 94,
+  aigc: {
+    name: 'AIGC 生成工作流与视效制作',
     years: '深度实战',
-    summary:
-      '定制化 ComfyUI 自动化节点管线、品牌风格 LoRA 微调、ControlNet 精准控图及多模态 AI 视频生成与工程封装。',
-    tools: ['ComfyUI', 'Flux / SDXL', 'LoRA', 'ControlNet', 'AI Video'],
-    relatedProjectIds: ['musepipe-aigc', 'veloce-motion'],
+    summary: '用 ComfyUI、品牌 LoRA 和 ControlNet 打通图像与视频生成，将生成式分镜、3D 视效和后期制作接入内容交付。',
+    tools: ['ComfyUI', 'Flux / SDXL', 'LoRA', 'ControlNet', 'Blender', 'DaVinci Resolve'],
   },
-  {
-    id: 'skill-miniapp-app',
-    name: '微信小程序、小游戏与跨端 APP 开发',
-    domain: 'mobile-miniapp',
-    domainLabel: '小程序与 APP',
-    proficiency: 92,
-    years: '5 年经验',
-    summary:
-      '微信生态小程序/小游戏极限性能优化、微信支付与裂变闭环、以及 Flutter / React Native 原生级 iOS & Android 应用交付。',
-    tools: ['微信小程序', '微信小游戏', 'Flutter', 'React Native', 'Swift / Kotlin'],
-    relatedProjectIds: ['qingzhou-miniapp', 'starfall-game'],
+  miniapp: {
+    name: '小程序开发与微信生态交付',
+    years: '5 年跨端经验',
+    summary: '完成微信小程序的商城、社区和线下核销，优化分包与预加载，接入微信支付和订阅消息。',
+    tools: ['微信小程序', 'TypeScript', '微信支付', '分包预加载'],
   },
-  {
-    id: 'skill-game',
-    name: '游戏开发与实时图形交互（3D / 2D）',
-    domain: 'game-dev',
-    domainLabel: '游戏与小游戏',
-    proficiency: 91,
+  app: {
+    name: 'APP 开发与移动端体验',
+    years: '5 年跨端经验',
+    summary: '用 Flutter 和 React Native 交付 iOS 与 Android 体验，覆盖手势过渡、离线缓存、蓝牙硬件直连和应用上架。',
+    tools: ['Flutter', 'React Native', 'Swift / Kotlin', '蓝牙硬件接入'],
+  },
+  game: {
+    name: '游戏开发与实时图形交互',
     years: '4 年经验',
-    summary:
-      '核心玩法状态机、物理碰撞与打击手感调优、自定义 GLSL/HLSL 着色器、GPU 合批优化与多人帧同步联机。',
+    summary: '开发 2D 和 3D 游戏、微信与抖音小游戏，处理玩法状态机、碰撞和打击反馈、定制着色器以及多人帧同步。',
     tools: ['Unity', 'Cocos Creator', 'WebGL / Canvas', 'GLSL Shader', 'C#'],
-    relatedProjectIds: ['starfall-game'],
   },
-  {
-    id: 'skill-product',
-    name: '端到端产品设计与交互系统',
-    domain: 'design-motion',
-    domainLabel: '产品与动画视频',
-    proficiency: 90,
-    years: '5 年经验',
-    summary:
-      '0-1 业务需求拆解、信息架构与用户旅程设计、高保真交互原型验证，以及贯通多端的 Figma Design Token 体系。',
-    tools: ['产品架构', 'Figma', '交互原型', 'Design System', '可用性研究'],
-    relatedProjectIds: ['arcstudio-product', 'qingzhou-miniapp'],
+  web: {
+    name: 'Web 产品设计与全栈交付',
+    years: '6 年经验',
+    summary: '从业务流程、交互原型和设计系统落地到 Web 应用、流式网关及云原生后端，覆盖设计与工程交付。',
+    tools: ['Figma', 'React', 'Go / Node.js', 'PostgreSQL', 'Kubernetes'],
   },
-  {
-    id: 'skill-motion',
-    name: '商业动画视频与 3D 动态视觉',
-    domain: 'design-motion',
-    domainLabel: '产品与动画视频',
-    proficiency: 88,
-    years: '4 年经验',
-    summary:
-      '产品发布 CG 宣传片、3D 流体与材质灯光模拟、MG 动效包装、影视级剪辑调色，以及可嵌入网页的交互视频资产。',
-    tools: ['Blender', 'Cinema 4D', 'After Effects', 'DaVinci Resolve', 'Lottie'],
-    relatedProjectIds: ['veloce-motion', 'musepipe-aigc'],
-  },
-];
-
-export const RADAR_AXES: RadarAxis[] = [
-  { id: 'r1', label: 'Agent 智能体', domain: 'agent-aigc', score: 95 },
-  { id: 'r2', label: 'Web Service', domain: 'web-service', score: 93 },
-  { id: 'r3', label: '产品设计', domain: 'design-motion', score: 90 },
-  { id: 'r4', label: '动画视频', domain: 'design-motion', score: 88 },
-  { id: 'r5', label: 'AIGC 管线', domain: 'agent-aigc', score: 94 },
-  { id: 'r6', label: '游戏开发', domain: 'game-dev', score: 91 },
-  { id: 'r7', label: '小程序 / APP', domain: 'mobile-miniapp', score: 92 },
-];
+};
 
 export const EXPERIENCES: ExperienceItem[] = [
   {
@@ -492,10 +391,6 @@ export const PORTRAIT_IMAGE = '/src/assets/images/portrait_lin_yu_1796615948358.
 export const CONTACT_EMAIL = 'fde.studio@example.com';
 
 export const PROJECT_INQUIRY_TYPES = [
-  'AI Agent 智能体定制与一线部署',
-  'Web Service 架构与全栈开发',
-  '小程序 / 小游戏 / APP 全端开发',
-  '游戏开发与创意交互体验',
-  'AIGC 工作流与动画视频制作',
-  '产品设计与端到端 FDE 顾问合作',
+  ...CAPABILITIES.map(({ inquiryType }) => inquiryType),
+  '其他合作需求',
 ] as const;

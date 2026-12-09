@@ -9,35 +9,14 @@ import { ProjectsSection } from './components/ProjectsSection';
 import { SkillsSection } from './components/SkillsSection';
 import {
   PROJECTS,
-  PROJECT_INQUIRY_TYPES,
-  SKILLS,
+  getCapability,
+  type CapabilityId,
   type ProjectCategory,
-  type ProjectItem,
-  type SkillDomainId,
-  type SkillItem,
 } from './data/portfolioData';
 import {
   filterProjects,
-  filterSkills,
   getAdjacentProjectId,
 } from './utils/portfolioLogic';
-
-function mapDomainToInquiryType(domain: ProjectItem['domain']): string {
-  switch (domain) {
-    case 'agent-aigc':
-      return PROJECT_INQUIRY_TYPES[0];
-    case 'web-service':
-      return PROJECT_INQUIRY_TYPES[1];
-    case 'mobile-miniapp':
-      return PROJECT_INQUIRY_TYPES[2];
-    case 'game-dev':
-      return PROJECT_INQUIRY_TYPES[3];
-    case 'design-motion':
-      return PROJECT_INQUIRY_TYPES[4];
-    default:
-      return PROJECT_INQUIRY_TYPES[5];
-  }
-}
 
 function scrollToSection(sectionId: string, behavior: ScrollBehavior = 'smooth') {
   document.getElementById(sectionId)?.scrollIntoView({ behavior, block: 'start' });
@@ -47,41 +26,20 @@ export default function App() {
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>(() => window.location.hash === '#games' ? 'game' : 'all');
   const [gameNavigation, setGameNavigation] = useState(() => window.location.hash === '#games' ? 1 : 0);
   const [searchQuery, setSearchQuery] = useState('');
-  const [linkedSkillFilter, setLinkedSkillFilter] = useState<{
-    label: string;
-    projectIds: string[];
-  } | null>(null);
-
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [activeSkillDomain, setActiveSkillDomain] = useState<SkillDomainId>('all');
-  const [preselectedInquiryType, setPreselectedInquiryType] = useState<string | undefined>(
-    undefined
-  );
+  const [selectedProject, setSelectedProject] = useState<{ id: string; category: ProjectCategory } | null>(null);
+  const [activeSkillDomain, setActiveSkillDomain] = useState<ProjectCategory>('all');
+  const [suggestedInquiry, setSuggestedInquiry] = useState<{ type: string }>();
 
   const visibleProjects = useMemo(
-    () =>
-      filterProjects(PROJECTS, {
-        category: activeCategory,
-        searchQuery,
-        projectIds: linkedSkillFilter?.projectIds ?? null,
-      }),
-    [activeCategory, searchQuery, linkedSkillFilter]
+    () => filterProjects(PROJECTS, { category: activeCategory, searchQuery }),
+    [activeCategory, searchQuery]
   );
-
-  const visibleSkills = useMemo(
-    () => filterSkills(SKILLS, activeSkillDomain),
-    [activeSkillDomain]
-  );
-
-  const selectedProject = useMemo(
-    () => PROJECTS.find((p) => p.id === selectedProjectId) ?? null,
-    [selectedProjectId]
-  );
+  const project = PROJECTS.find(({ id }) => id === selectedProject?.id) ?? null;
+  const projectCapability = project?.categories.find((id) => id === selectedProject?.category) ?? project?.categories[0];
 
   const openGameCatalog = useCallback(() => {
     setActiveCategory('game');
     setSearchQuery('');
-    setLinkedSkillFilter(null);
     setGameNavigation((navigation) => navigation + 1);
   }, []);
 
@@ -94,7 +52,8 @@ export default function App() {
       if (window.location.hash === '#games' && document.getElementById('games')?.hidden) openGameCatalog();
     }
 
-    if (window.location.hash === '#projects') scrollToSection('projects', 'instant');
+    const section = window.location.hash.slice(1);
+    if (['projects', 'skills', 'contact'].includes(section)) scrollToSection(section, 'instant');
     window.addEventListener('hashchange', followGameAnchor);
     return () => window.removeEventListener('hashchange', followGameAnchor);
   }, [openGameCatalog]);
@@ -106,46 +65,28 @@ export default function App() {
     openGameCatalog();
   };
 
-  const handleCategoryChange = (category: ProjectCategory) => {
-    setActiveCategory(category);
-    setLinkedSkillFilter(null);
-  };
-
   const handleResetProjectFilters = () => {
     setActiveCategory('all');
     setSearchQuery('');
-    setLinkedSkillFilter(null);
-  };
-
-  const handleFilterProjectsBySkill = (skill: SkillItem) => {
-    setActiveCategory('all');
-    setSearchQuery('');
-    setLinkedSkillFilter({
-      label: skill.name,
-      projectIds: skill.relatedProjectIds,
-    });
-    scrollToSection('projects');
   };
 
   const handleCycleModal = (direction: 'prev' | 'next') => {
-    if (!selectedProjectId) return;
+    if (!selectedProject) return;
     const pool = visibleProjects.length > 0 ? visibleProjects : PROJECTS;
-    const nextId = getAdjacentProjectId(pool, selectedProjectId, direction);
-    if (nextId) {
-      setSelectedProjectId(nextId);
-    }
+    const nextId = getAdjacentProjectId(pool, selectedProject.id, direction);
+    if (nextId) setSelectedProject({ ...selectedProject, id: nextId });
   };
 
-  const handleInquireSimilar = (project: ProjectItem) => {
-    setSelectedProjectId(null);
-    setPreselectedInquiryType(mapDomainToInquiryType(project.domain));
+  const handleInquireSimilar = () => {
+    if (!projectCapability) return;
+    setSelectedProject(null);
+    setSuggestedInquiry({ type: getCapability(projectCapability).inquiryType });
     scrollToSection('contact');
   };
 
-  const handleHeroFilterByCategory = (category: ProjectCategory) => {
+  const showProjectsInCategory = (category: CapabilityId) => {
     setActiveCategory(category);
     setSearchQuery('');
-    setLinkedSkillFilter(null);
     scrollToSection('projects');
   };
 
@@ -194,8 +135,8 @@ export default function App() {
             <HeroSection
               onExploreProjects={() => scrollToSection('projects')}
               onExploreSkills={() => scrollToSection('skills')}
-              onSelectProject={(project) => setSelectedProjectId(project.id)}
-              onFilterByCategory={handleHeroFilterByCategory}
+              onSelectProject={(item, category) => setSelectedProject({ id: item.id, category })}
+              onFilterByCategory={showProjectsInCategory}
               onGamesLinkClick={handleGamesLinkClick}
             />
 
@@ -203,28 +144,27 @@ export default function App() {
               projects={visibleProjects}
               activeCategory={activeCategory}
               searchQuery={searchQuery}
-              activeSkillLabel={linkedSkillFilter?.label ?? null}
-              onCategoryChange={handleCategoryChange}
+              onCategoryChange={setActiveCategory}
               onSearchChange={setSearchQuery}
               onResetFilters={handleResetProjectFilters}
-              onSelectProject={(project) => setSelectedProjectId(project.id)}
+              onSelectProject={(item) => setSelectedProject({ id: item.id, category: activeCategory })}
             />
 
             <SkillsSection
-              skills={visibleSkills}
               activeDomain={activeSkillDomain}
               onDomainChange={setActiveSkillDomain}
-              onFilterProjectsBySkill={handleFilterProjectsBySkill}
+              onViewProjects={showProjectsInCategory}
             />
 
             <ExperienceSection />
 
-            <ContactSection preselectedType={preselectedInquiryType} />
+            <ContactSection suggestedInquiry={suggestedInquiry} />
           </main>
 
           <ProjectModal
-            project={selectedProject}
-            onClose={() => setSelectedProjectId(null)}
+            project={project}
+            capability={projectCapability}
+            onClose={() => setSelectedProject(null)}
             onPrev={() => handleCycleModal('prev')}
             onNext={() => handleCycleModal('next')}
             onInquireSimilar={handleInquireSimilar}

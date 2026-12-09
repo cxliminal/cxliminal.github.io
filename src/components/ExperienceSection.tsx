@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
-import { EXPERIENCES, PORTRAIT_IMAGE } from '../data/portfolioData';
+import { CAPABILITY_NAMES, EXPERIENCES, PORTRAIT_IMAGE } from '../data/portfolioData';
 import { GlassCard } from './GlassCard';
 
 const PRINCIPLES = [
@@ -15,7 +15,7 @@ const PRINCIPLES = [
     index: '02',
     accent: 'from-indigo-300 to-violet-300',
     title: '跨栈穿透，单兵可战',
-    desc: '打通产品设计、AI Agent、Web Service、多端应用、游戏交互与动画视频，极大降低跨部门沟通损耗。',
+    desc: `打通 ${CAPABILITY_NAMES} 六大能力，减少从需求梳理到上线的跨团队沟通。`,
   },
   {
     index: '03',

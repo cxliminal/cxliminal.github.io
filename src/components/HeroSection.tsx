@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent as Reac
 import { motion } from 'motion/react';
 import { ArrowDownRight, ArrowUpRight, Gamepad2 } from 'lucide-react';
 import {
+  CAPABILITIES,
+  CAPABILITY_NAMES,
   HERO_METRICS,
   PROJECTS,
-  type ProjectCategory,
+  type CapabilityId,
   type ProjectItem,
 } from '../data/portfolioData';
 import { getDomainTheme } from '../utils/domainTheme';
@@ -15,8 +17,8 @@ import { HeroShowcaseCard } from './HeroShowcaseCard';
 interface HeroSectionProps {
   onExploreProjects: () => void;
   onExploreSkills: () => void;
-  onSelectProject: (project: ProjectItem) => void;
-  onFilterByCategory: (category: ProjectCategory) => void;
+  onSelectProject: (project: ProjectItem, category: CapabilityId) => void;
+  onFilterByCategory: (category: CapabilityId) => void;
   onGamesLinkClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
@@ -41,27 +43,12 @@ const METRIC_ACCENTS = [
   },
 ] as const;
 
-const MARQUEE_ITEMS = [
-  'FDE 前沿部署',
-  'AI Agent 智能体',
-  'Web Service 架构',
-  '产品设计',
-  '动画与视频制作',
-  'AIGC 生成管线',
-  '游戏与小游戏开发',
-  '小程序与 APP 全端交付',
-];
+const MARQUEE_ITEMS = CAPABILITIES.map(({ label }) => label);
 
-const CAPABILITY_LABELS: Record<string, string> = {
-  'yingce-agent': '赢策 Agent',
-  'nexus-agent': 'Agent 智能体',
-  'fluxgrid-service': 'Web Service',
-  'musepipe-aigc': 'AIGC 管线',
-  'starfall-game': '游戏与小游戏',
-  'qingzhou-miniapp': '小程序与 APP',
-  'veloce-motion': '动画视频',
-  'arcstudio-product': '产品设计',
-};
+const HERO_SHOWCASES = CAPABILITIES.map((capability) => ({
+  capability,
+  project: PROJECTS.find(({ id }) => id === capability.featuredProjectId)!,
+}));
 
 export function HeroSection({
   onExploreProjects,
@@ -75,17 +62,17 @@ export function HeroSection({
   const [isPaused, setIsPaused] = useState(false);
   const [pointerPos, setPointerPos] = useState({ x: 38, y: 40, active: false });
 
-  const activeProject = PROJECTS[showcaseIndex] ?? PROJECTS[0];
-  const activeTheme = getDomainTheme(activeProject.domain);
+  const { capability, project: activeProject } = HERO_SHOWCASES[showcaseIndex];
+  const activeTheme = getDomainTheme(capability.id);
 
   useEffect(() => {
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || isPaused || PROJECTS.length <= 1) return;
+    if (prefersReducedMotion || isPaused || HERO_SHOWCASES.length <= 1) return;
 
     const timer = window.setInterval(() => {
-      setShowcaseIndex((prev) => (prev + 1) % PROJECTS.length);
+      setShowcaseIndex((prev) => (prev + 1) % HERO_SHOWCASES.length);
     }, SHOWCASE_CYCLE_MS);
     return () => window.clearInterval(timer);
   }, [isPaused, showcaseIndex]);
@@ -114,12 +101,12 @@ export function HeroSection({
       className="relative overflow-hidden border-b border-white/12"
     >
       {/* Domain-Reactive Breathing Aurora Stage */}
-      <HeroAuroraBackdrop domain={activeProject.domain} pointerPos={pointerPos} />
+      <HeroAuroraBackdrop domain={capability.id} pointerPos={pointerPos} />
 
       {/* Main Split-Screen Hero */}
       <div className="relative z-10 mx-auto max-w-[1280px] px-4 pt-9 pb-14 sm:px-6 lg:px-8 lg:pt-12 lg:pb-16">
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Left Column: Editorial Hierarchy & Unified 7-Capability Frosted Dock */}
+          {/* Left Column: Introduction and capability selector */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -145,7 +132,7 @@ export function HeroSection({
               </h1>
 
               <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-200/90">
-                作为一名跨栈 FDE（Forward Deployed Engineer），我深入业务一线，打通 Agent 智能体、高并发 Web Service、产品设计、AIGC 与动画视频，以及游戏、小程序、小游戏与原生 APP 的全链路研发与交付。
+                作为前沿部署工程师（FDE），我深入业务一线，交付 {CAPABILITY_NAMES} 六类项目，覆盖需求拆解、原型验证到上线。
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-4">
@@ -167,7 +154,7 @@ export function HeroSection({
                   onClick={onExploreSkills}
                   className="glass-panel-soft inline-flex min-h-[46px] items-center rounded-xl px-5 py-3 text-sm font-medium text-white transition-colors duration-150 hover:border-white/25 hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
                 >
-                  查看七维能力矩阵
+                  查看六大能力
                 </motion.button>
 
                 <a
@@ -181,7 +168,7 @@ export function HeroSection({
               </div>
             </div>
 
-            {/* Unified Frosted-Glass 7-Capability Interactive Dock (Controls Ambient Lighting & Right Showcase) */}
+            {/* Capability selector */}
             <div
               className="mt-7 sm:mt-8 lg:mt-10"
               onMouseEnter={() => setIsPaused(true)}
@@ -194,29 +181,29 @@ export function HeroSection({
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-zinc-200">
-                    七大核心能力 · 选择领域联动光影与精选案例
+                    六大能力
                   </span>
                   <span className={`font-semibold tabular-nums ${activeTheme.accentText}`}>
-                    {activeProject.index} / 0{PROJECTS.length}
+                    {String(showcaseIndex + 1).padStart(2, '0')} / {String(HERO_SHOWCASES.length).padStart(2, '0')}
                   </span>
                 </div>
 
                 {/* Clean Segmented Frosted Capability Selector (Zero Decorative Dots) */}
                 <div
                   role="tablist"
-                  aria-label="切换七大 FDE 核心能力与对应精选案例"
+                  aria-label="切换六大能力"
                   className="mt-3.5 flex flex-wrap gap-1.5"
                 >
-                  {PROJECTS.map((project, idx) => {
+                  {CAPABILITIES.map((item, idx) => {
                     const active = idx === showcaseIndex;
-                    const itemTheme = getDomainTheme(project.domain);
+                    const itemTheme = getDomainTheme(item.id);
                     return (
                       <button
-                        key={project.id}
+                        key={item.id}
                         type="button"
                         role="tab"
                         aria-selected={active}
-                        data-testid={`hero-domain-tab-${project.id}`}
+                        data-testid={`hero-domain-tab-${item.id}`}
                         onClick={() => setShowcaseIndex(idx)}
                         className={`relative inline-flex min-h-[36px] items-center rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${
                           active
@@ -237,7 +224,7 @@ export function HeroSection({
                           </motion.span>
                         )}
                         <span className="relative z-10">
-                          {CAPABILITY_LABELS[project.id] ?? project.categoryLabel}
+                          {item.label}
                         </span>
                       </button>
                     );
@@ -247,7 +234,7 @@ export function HeroSection({
                 {/* Live Domain Impact Readout Separated by Hairline Rule */}
                 <div className="mt-4 border-t border-white/10 pt-3.5">
                   <motion.div
-                    key={`summary-${activeProject.id}`}
+                    key={capability.id}
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
@@ -268,7 +255,7 @@ export function HeroSection({
 
                     <button
                       type="button"
-                      onClick={() => onFilterByCategory(activeProject.categories[0])}
+                      onClick={() => onFilterByCategory(capability.id)}
                       className="inline-flex items-center gap-1 text-xs font-medium text-zinc-200 transition-colors hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
                     >
                       <span>看该领域全部作品</span>
@@ -288,7 +275,7 @@ export function HeroSection({
             className="lg:col-span-6"
           >
             <HeroShowcaseCard
-              projects={PROJECTS}
+              showcases={HERO_SHOWCASES}
               activeIndex={showcaseIndex}
               isPaused={isPaused}
               cycleDurationMs={SHOWCASE_CYCLE_MS}

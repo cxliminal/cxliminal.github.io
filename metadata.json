@@ -1,6 +1,6 @@
 {
   "name": "林屿 · 个人作品集",
-  "description": "林屿（Lin Yu）个人作品集网站，融合实时流体动力学交互、精选项目案例、技能矩阵与工程履历展示。",
+  "description": "林屿（Lin Yu）的个人作品集，展示 Agent、AIGC、小程序、APP、游戏、Web 六大能力的实战案例、技术栈和工程履历。",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
