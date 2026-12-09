@@ -5,10 +5,10 @@
   overflow: hidden;
   margin: 0;
   min-width: 0;
-  border: 1px solid #315263;
+  border: 1px solid #b9a788;
   border-radius: 1rem;
-  background: #0d1925;
-  color: #e3edef;
+  background: #f2e9d6;
+  color: #253c33;
 }
 
 .yingce-tower-viewport {
@@ -21,14 +21,13 @@
   aspect-ratio: 1.25;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 68% 58%, #173844 0%, transparent 65%),
-    linear-gradient(146deg, #172a39, #101c29 48%, #09151f);
+    radial-gradient(ellipse at 55% 42%, #f8f2e3, #eee4cf 58%, #d8c8aa);
 }
 
 .yingce-tower-viewport::before {
   position: absolute;
   inset: 1.1rem;
-  border: 1px solid #8fc4d527;
+  border: 1px solid #80634242;
   content: '';
   pointer-events: none;
 }
@@ -38,8 +37,8 @@
   inset: 0;
   z-index: -1;
   background-image:
-    linear-gradient(#6aa9c010 1px, transparent 1px),
-    linear-gradient(90deg, #6aa9c010 1px, transparent 1px);
+    linear-gradient(#886d4818 1px, transparent 1px),
+    linear-gradient(90deg, #886d4818 1px, transparent 1px);
   background-size: 2.2rem 2.2rem;
   content: '';
   pointer-events: none;
@@ -54,7 +53,7 @@
   height: 100%;
   padding: 1.5rem;
   object-fit: contain;
-  filter: drop-shadow(0 20px 22px #030a1066);
+  filter: drop-shadow(0 18px 17px #58462e52);
 }
 
 .yingce-tower-canvas {
@@ -74,8 +73,9 @@
   cursor: grabbing;
 }
 
+.yingce-tower-viewport:focus-visible,
 .yingce-tower-canvas:focus-visible {
-  outline: 2px solid #8ce4ec;
+  outline: 2px solid #375e57;
   outline-offset: -5px;
 }
 
@@ -96,8 +96,8 @@
   gap: 0.72rem 1rem;
   min-height: 4.75rem;
   padding: 0.8rem 1rem;
-  border-top: 1px solid #284456;
-  background: #0f1e2b;
+  border-top: 1px solid #b9a788;
+  background: #f7f2e5;
 }
 
 .yingce-tower-copy {
@@ -106,14 +106,13 @@
 }
 
 .yingce-tower-copy strong {
-  color: #dfedf0;
+  color: #253c33;
   font-size: 0.92rem;
   font-weight: 650;
 }
 
-.yingce-tower-copy span,
-.yingce-tower-loading {
-  color: #a8c2ca;
+.yingce-tower-copy span {
+  color: #4f5d53;
   font-size: 0.74rem;
 }
 
@@ -128,10 +127,10 @@
   box-sizing: border-box;
   min-height: 44px;
   padding: 0.45rem 0.68rem;
-  border: 1px solid #426678;
+  border: 1px solid #b6a487;
   border-radius: 0.5rem;
-  background: #192e3a;
-  color: #d4e8ea;
+  background: #efe5d0;
+  color: #253c33;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 620;
@@ -140,28 +139,13 @@
 }
 
 .yingce-tower-controls button:hover {
-  border-color: #8ce4ec;
-  background: #244251;
-}
-
-.yingce-tower-controls .yingce-tower-toggle {
-  border-color: #e4bd7b;
-  background: #e7c387;
-  color: #182633;
-}
-
-.yingce-tower-controls .yingce-tower-toggle:hover {
-  border-color: #ffe0a7;
-  background: #ffe0a7;
+  border-color: #85643e;
+  background: #e8d9bc;
 }
 
 .yingce-tower-controls button:focus-visible {
-  outline: 2px solid #8ce4ec;
+  outline: 2px solid #375e57;
   outline-offset: 3px;
-}
-
-.yingce-tower-loading {
-  flex: 1 0 100%;
 }
 
 @container (width < 330px) {

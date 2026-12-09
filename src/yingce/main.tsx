@@ -1,7 +1,8 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, ArrowDown, ArrowLeft, ArrowUpRight, ChartNoAxesCombined, Clapperboard, Radio } from 'lucide-react';
 import { TowerView } from './TowerView';
+import { WorkbenchScreens } from './WorkbenchScreens';
 import { MEDIA_RESULTS, TEAMS } from './samples';
 import './showcase.css';
 
@@ -170,13 +171,21 @@ function WorkShowcase() {
 }
 
 function YingceShowcase() {
+  useEffect(() => {
+    const sectionId = window.location.hash.slice(1);
+    if (sectionId) document.getElementById(sectionId)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }, []);
+
   return (
     <>
       <a className="yc-skip" href="#showcase-content">跳到主要内容</a>
       <header className="yc-header">
         <div className="yc-shell yc-header-inner">
           <a className="yc-back" href="/#projects"><ArrowLeft size={17} aria-hidden="true" /> 作品集</a>
-          <a className="yc-header-work" href="#works">查看作品 <ArrowUpRight size={17} aria-hidden="true" /></a>
+          <nav className="yc-header-links" aria-label="赢策专题导航">
+            <a className="yc-header-work" href="#screenshots">页面截图</a>
+            <a className="yc-header-work" href="#works">交互样例 <ArrowUpRight size={17} aria-hidden="true" /></a>
+          </nav>
         </div>
       </header>
       <main id="showcase-content">
@@ -187,10 +196,11 @@ function YingceShowcase() {
             <p className="yc-hero-description">
               从找到一条有效的素材证据，到做成新版本，再回看投放和直播的表现。
             </p>
-            <a className="yc-primary" href="#works">探索四个作品 <ArrowDown size={18} aria-hidden="true" /></a>
+            <a className="yc-primary" href="#screenshots">查看工作台截图 <ArrowDown size={18} aria-hidden="true" /></a>
           </div>
           <TowerView />
         </section>
+        <WorkbenchScreens />
         <WorkShowcase />
       </main>
       <footer className="yc-footer">

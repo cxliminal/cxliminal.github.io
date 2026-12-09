@@ -75,6 +75,12 @@ button { font: inherit; color: inherit; }
 .yc-back:hover,
 .yc-header-work:hover { color: var(--yc-mint); }
 
+.yc-header-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem clamp(0.75rem, 2vw, 1.5rem);
+}
+
 .yc-hero {
   display: grid;
   grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);

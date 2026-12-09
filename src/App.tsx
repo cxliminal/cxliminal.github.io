@@ -180,7 +180,7 @@ export default function App() {
                 <div className="relative z-10 p-6 sm:p-8 lg:pl-10">
                   <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">赢策 · 电商增长工作台</h2>
                   <p className="mt-2 max-w-72 text-sm leading-relaxed text-slate-300 sm:max-w-none">
-                    看素材分析、内容制作、投放和直播的四类交付样本。
+                    看真实工作台界面，以及素材分析、制作、投放和直播的交付样本。
                   </p>
                   <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-cyan-100">
                     查看赢策 <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -190,7 +190,7 @@ export default function App() {
                   <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(85,163,193,.28),transparent_65%)]" />
                   <img
                     className="absolute left-[48%] top-[60%] h-64 max-w-none -translate-x-1/2 -translate-y-1/2 object-contain motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.04]"
-                    src="/yingce/media/signal-tower.webp"
+                    src="/yingce/media/pyramid-blender.webp"
                     alt=""
                     loading="lazy"
                     decoding="async"

@@ -2,10 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { AnimationMixer, BufferGeometry, Material, Object3D, Texture, WebGLRenderer, WebGLRenderTarget } from 'three';
 import './tower.css';
 
-const assetPath = '/yingce/media/signal-tower';
+const posterUrl = '/yingce/media/pyramid-blender.webp';
+const modelUrl = '/yingce/media/pyramid-studio.glb';
 const motionQuery = '(prefers-reduced-motion: reduce)';
-const defaultView = { yaw: 0.45, pitch: 0.305, zoom: 1 };
-type ViewStatus = 'poster' | 'loading' | 'ready' | 'fallback';
+const defaultView = { yaw: 0.3, pitch: 0.3, zoom: 1 };
+type ViewStatus = 'loading' | 'ready' | 'fallback';
 type ViewerControls = { reset: () => void; update: () => void };
 
 function disposeModel(root: Object3D) {
@@ -30,15 +31,13 @@ function disposeModel(root: Object3D) {
 
 export function TowerView() {
   const captionId = useId();
-  const viewportId = useId();
-  const [status, setStatus] = useState<ViewStatus>('poster');
-  const [active, setActive] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const [status, setStatus] = useState<ViewStatus>('loading');
+  const [active, setActive] = useState(true);
+  const [playing, setPlaying] = useState(() => !matchMedia(motionQuery).matches);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const activateRef = useRef<HTMLButtonElement>(null);
   const controlsRef = useRef<ViewerControls | null>(null);
-  const playingRef = useRef(false);
+  const playingRef = useRef(playing);
 
   useEffect(() => {
     if (!active) return;
@@ -85,9 +84,9 @@ export function TowerView() {
         renderer = surface;
         surface.setClearColor(0, 0);
         surface.toneMapping = THREE.ACESFilmicToneMapping;
-        surface.toneMappingExposure = 1.06;
+        surface.toneMappingExposure = 0.94;
         surface.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.55));
-        const response = await fetch(`${assetPath}.glb`, { signal: events.signal });
+        const response = await fetch(modelUrl, { signal: events.signal });
         if (!response.ok) throw new Error('无法加载三维模型');
         const data = await response.arrayBuffer();
         const gltf = await new GLTFLoader().parseAsync(data, '/yingce/media/');
@@ -112,16 +111,16 @@ export function TowerView() {
         try {
           reflections = generator.fromScene(studio, 0.04);
           scene.environment = reflections.texture;
-          scene.environmentIntensity = 0.68;
+          scene.environmentIntensity = 0.63;
         } finally {
           studio.dispose();
           generator.dispose();
         }
-        const key = new THREE.DirectionalLight(0xfff1df, 2.2);
+        const key = new THREE.DirectionalLight(0xffedcf, 2.1);
         key.position.set(-6, 9, 4.8);
-        const rim = new THREE.DirectionalLight(0x9fcfff, 2.35);
+        const rim = new THREE.DirectionalLight(0xcce8fc, 1.02);
         rim.position.set(6, 5, -6);
-        scene.add(new THREE.HemisphereLight(0xe2edff, 0x536980, 0.66), key, rim);
+        scene.add(new THREE.HemisphereLight(0xfff6e8, 0xc7b397, 1.03), key, rim);
 
         mixer = new THREE.AnimationMixer(model);
         for (const clip of gltf.animations) mixer.clipAction(clip).play();
@@ -147,7 +146,7 @@ export function TowerView() {
         }
 
         function invalidate() {
-          if (!frame && visible && !document.hidden) frame = requestAnimationFrame(render);
+          if (!frame && visible && !document.hidden && !events.signal.aborted) frame = requestAnimationFrame(render);
         }
         function render(now: number) {
           frame = 0;
@@ -224,7 +223,7 @@ export function TowerView() {
         }, { signal: events.signal });
         canvas.addEventListener('webglcontextlost', (event) => {
           event.preventDefault();
-          if (document.activeElement === canvas) activateRef.current?.focus();
+          if (document.activeElement === canvas) viewport.focus({ preventScroll: true });
           setStatus('fallback');
           setActive(false);
         }, { signal: events.signal });
@@ -244,18 +243,8 @@ export function TowerView() {
     return cleanUp;
   }, [active]);
 
-  useEffect(() => {
-    if (status === 'ready' && document.activeElement === activateRef.current) {
-      canvasRef.current?.focus({ preventScroll: true });
-    }
-  }, [status]);
-
-  function toggleView() {
-    if (active) {
-      setActive(false);
-      setStatus('poster');
-      return;
-    }
+  function retryView() {
+    viewportRef.current?.focus({ preventScroll: true });
     const animate = !matchMedia(motionQuery).matches;
     playingRef.current = animate;
     setPlaying(animate);
@@ -272,13 +261,13 @@ export function TowerView() {
 
   return (
     <figure className="yingce-tower" data-view={status} aria-labelledby={captionId}>
-      <div className="yingce-tower-viewport" id={viewportId} ref={viewportRef} aria-busy={status === 'loading'}>
+      <div className="yingce-tower-viewport" ref={viewportRef} tabIndex={-1} aria-busy={status === 'loading'}>
         <img
           className="yingce-tower-poster"
-          src={`${assetPath}.webp`}
-          alt="赢策电商增量引擎的四层钢构建筑"
-          width={1340}
-          height={1160}
+          src={posterUrl}
+          alt="赢策电商增量引擎的浅色石殿"
+          width={1392}
+          height={1053}
           fetchPriority="high"
           aria-hidden={status === 'ready'}
         />
@@ -288,14 +277,15 @@ export function TowerView() {
             ref={canvasRef}
             tabIndex={status === 'ready' ? 0 : -1}
             role="img"
-            aria-label="电商增量引擎三维模型。用方向键旋转，正负键缩放，Home 键复位。"
+            aria-label="星台石殿三维模型。用方向键旋转，正负键缩放，Home 键复位。"
             aria-hidden={status !== 'ready'}
           />
         )}
       </div>
-      <figcaption className="yingce-tower-caption" id={captionId}>
+      <figcaption className="yingce-tower-caption">
         <div className="yingce-tower-copy">
-          <strong>电商增量引擎</strong>
+          <strong id={captionId}>电商增量引擎</strong>
+          {status === 'loading' && <span role="status">三维模型加载中</span>}
           {status === 'ready' && <span>拖动或按方向键旋转</span>}
           {status === 'fallback' && <span role="status">三维暂不可用，可查看静态渲染图。</span>}
         </div>
@@ -308,18 +298,8 @@ export function TowerView() {
               <button type="button" onClick={() => controlsRef.current?.reset()}>复位</button>
             </>
           )}
-          <button
-            type="button"
-            ref={activateRef}
-            className="yingce-tower-toggle"
-            aria-controls={viewportId}
-            aria-expanded={active}
-            onClick={toggleView}
-          >
-            {status === 'loading' ? '取消加载' : active ? '关闭三维' : '开启三维'}
-          </button>
+          {status === 'fallback' && <button type="button" onClick={retryView}>重试加载</button>}
         </div>
-        {status === 'loading' && <span role="status" className="yingce-tower-loading">三维模型加载中</span>}
       </figcaption>
     </figure>
   );
