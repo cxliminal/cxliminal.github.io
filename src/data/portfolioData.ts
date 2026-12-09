@@ -103,6 +103,7 @@ export const PROJECTS: ProjectItem[] = [
     role: 'FDE 前沿部署工程师 / 主架构师',
     client: '大型供应链与企业服务客户',
     featured: true,
+    image: '/src/assets/images/fde_agent_orchestra_1796623942656.jpg',
     imageAlt: '深色玻璃多面体节点与钴蓝及暖金光路构成的智能体协同拓扑装置摄影',
     summary:
       '驻场客户业务一线，将原本依赖 6 个独立系统的工单研判、SQL 查询、合同比对与异常回写整合为自主规划的多 Agent 协同工作流。',
@@ -133,6 +134,7 @@ export const PROJECTS: ProjectItem[] = [
     role: '全栈与后端架构负责人',
     client: 'FluxGrid SaaS 平台',
     featured: false,
+    image: '/src/assets/images/fde_web_service_1796623926914.jpg',
     imageAlt: '精密哑光黑阳极氧化散热片与钴蓝光纤信号通路组成的云服务架构摄影',
     summary:
       '从零设计与落地支持 Web、小程序与原生 APP 统一接入的高可用微服务网关，承载实时 SSE/WebSocket 推送、计费鉴权与异步任务调度。',
@@ -163,6 +165,7 @@ export const PROJECTS: ProjectItem[] = [
     role: 'AIGC 工程与产品主创',
     client: '新消费品牌与内容工作室',
     featured: false,
+    image: '/src/assets/images/fde_aigc_pipeline_1796623934034.jpg',
     imageAlt: '电影定焦镜头与折射钴蓝及暖金光带的光学水晶棱镜静物摄影',
     summary:
       '为品牌设计团队搭建可控、高一致性的商业级 AIGC 生成工作流，实现商品主图换景、多角度角色一致性输出与分镜级动态视频批量渲染。',
@@ -193,6 +196,7 @@ export const PROJECTS: ProjectItem[] = [
     role: '主程 / 游戏交互与技术美术',
     client: '独立发行合作项目',
     featured: true,
+    image: '/src/assets/images/fde_game_cosmos_1796623932915.jpg',
     imageAlt: '科幻探索者与碳纤维越野车伫立在俯瞰钴蓝能量河流与金色行星环的玄武岩悬崖上',
     summary:
       '同时面向微信小游戏、抖音小游戏与移动端原生发布的 3D 肉鸽动作游戏，兼顾首包秒开体积约束与主机级光影打击体验。',
@@ -223,6 +227,7 @@ export const PROJECTS: ProjectItem[] = [
     role: '全端产品与移动研发负责人',
     client: '新锐生活方式品牌',
     featured: false,
+    image: '/src/assets/images/fde_miniapp_suite_1796623934014.jpg',
     imageAlt: '深色洞石上对称摆放的哑光黑手机与平板电脑，屏幕展示极简钴蓝网格界面',
     summary:
       '独立完成从 0-1 产品规划、交互原型到微信小程序（商城 + 社区 + 线下核销）及跨端 iOS/Android APP 的完整研发与上架交付。',
@@ -253,6 +258,7 @@ export const PROJECTS: ProjectItem[] = [
     role: '动态导演与 3D 视效制作',
     client: 'Veloce Acoustic 声学硬件品牌',
     featured: false,
+    image: '/src/assets/images/fde_motion_film_1796623934435.jpg',
     imageAlt: '悬浮于半透明钴蓝流体缎带与暖金轮廓光中的拉丝钛金属声学设备 CG 动画静帧',
     summary:
       '为旗舰级声学硬件发布会打造 90 秒 4K 商业 CG 主片及社交媒体竖版动效素材包，以物理流体丝带具象化声波传导质感。',
