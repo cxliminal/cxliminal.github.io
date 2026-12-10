@@ -136,6 +136,7 @@ button { font: inherit; color: inherit; }
   color: #102933;
 }
 
+.yc-video,
 .yc-works {
   padding: clamp(1.7rem, 4vw, 3.7rem) 0 clamp(3.5rem, 7vw, 6rem);
   border-top: 1px solid var(--yc-line);
@@ -162,6 +163,19 @@ button { font: inherit; color: inherit; }
   margin: 0.55rem 0 0;
   color: var(--yc-muted);
   font-size: 0.95rem;
+}
+
+.yc-video-duration { color: var(--yc-muted); font-size: 0.875rem; }
+
+.yc-video-player {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin-top: 1.5rem;
+  border: 1px solid var(--yc-line);
+  border-radius: 0.82rem;
+  background: #101b17;
 }
 
 .yc-sample-label {

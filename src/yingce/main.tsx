@@ -6,6 +6,8 @@ import { WorkbenchScreens } from './WorkbenchScreens';
 import { MEDIA_RESULTS, TEAMS } from './samples';
 import './showcase.css';
 
+const SHOWCASE_VIDEO = '/yingce/media/yingce-portfolio.mp4';
+
 const ICONS = {
   analysis: ChartNoAxesCombined,
   production: Clapperboard,
@@ -183,6 +185,7 @@ function YingceShowcase() {
         <div className="yc-shell yc-header-inner">
           <a className="yc-back" href="/#projects"><ArrowLeft size={17} aria-hidden="true" /> 作品集</a>
           <nav className="yc-header-links" aria-label="赢策专题导航">
+            <a className="yc-header-work" href="#video">项目视频</a>
             <a className="yc-header-work" href="#screenshots">页面截图</a>
             <a className="yc-header-work" href="#works">交互样例 <ArrowUpRight size={17} aria-hidden="true" /></a>
           </nav>
@@ -196,9 +199,32 @@ function YingceShowcase() {
             <p className="yc-hero-description">
               从找到一条有效的素材证据，到做成新版本，再回看投放和直播的表现。
             </p>
-            <a className="yc-primary" href="#screenshots">查看工作台截图 <ArrowDown size={18} aria-hidden="true" /></a>
+            <a className="yc-primary" href="#video">观看项目视频 <ArrowDown size={18} aria-hidden="true" /></a>
           </div>
           <TowerView />
+        </section>
+        <section className="yc-shell yc-video" id="video" aria-labelledby="video-heading">
+          <div className="yc-section-head">
+            <div>
+              <h2 id="video-heading">项目视频</h2>
+              <p>用一款通勤随行杯串起四个业务模块，也讲讲我在工作台与交互展示上的工作。</p>
+            </div>
+            <span className="yc-video-duration">2 分 09 秒</span>
+          </div>
+          <video
+            className="yc-video-player"
+            width={1920}
+            height={1080}
+            controls
+            playsInline
+            preload="none"
+            poster="/yingce/media/yingce-portfolio-cover.webp"
+            aria-label="赢策电商增长工作台项目展示视频"
+            aria-describedby="video-heading"
+          >
+            <source src={SHOWCASE_VIDEO} type="video/mp4" />
+            <a href={SHOWCASE_VIDEO}>打开项目视频 MP4</a>
+          </video>
         </section>
         <WorkbenchScreens />
         <WorkShowcase />
