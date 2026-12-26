@@ -9,12 +9,14 @@
   const field = { x: 16, y: 197, w: 358, h: 357 };
   const seed = { x: 105, y: 464 };
   const retry = { x: 53, y: 608, w: 284, h: 48 };
-  const beds = [192, 260, 328];
+  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+  const baseBeds = [192, 260, 328];
+  const beds = baseBeds.map((position, index) => position + (((levelConfig.layout?.[index] || 0) % 5) - 2) * 8);
   const bedHalfWidth = 24;
   const roof = { left: 155, right: 367, y: 398 };
   const floorY = 526;
   const gravity = 900;
-  const maxAttempts = 5;
+  const maxAttempts = Math.max(3, 5 - Math.floor(levelConfig.level / 35));
   const color = {
     paper: "#faf3e3",
     ink: "#173b30",

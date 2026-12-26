@@ -6,6 +6,7 @@
   const ctx = canvas.getContext("2d");
   const W = 390;
   const H = 716;
+  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
   const SUPPLY = 12;
   const REQUIRED = 9;
   const MODES = ["left", "right", "split"];
@@ -72,7 +73,7 @@
       received: keyed(pools, () => 0)
     };
   }
-  let state = newRound(1, 0);
+  let state = newRound(1, (levelConfig.level + (levelConfig.layout?.[2] || 0)) % targets.length);
   let viewport;
   let press = null;
   let queued = false;

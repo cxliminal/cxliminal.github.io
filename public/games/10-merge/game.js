@@ -11,7 +11,8 @@
   const cellX = 36;
   const cellY = 232;
   const action = { x: 24, y: 646, w: 342, h: 52 };
-  const moveLimit = 5;
+  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+  const moveLimit = Math.max(3, 5 - Math.floor(levelConfig.level / 32));
   const goal = 4;
   const puzzle = [
     0,

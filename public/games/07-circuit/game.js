@@ -10,7 +10,8 @@
   const CELL = 64;
   const BOARD_X = 35;
   const BOARD_Y = 258;
-  const MAX_MOVES = 18;
+  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+  const MAX_MOVES = Math.max(8, 18 - Math.floor(levelConfig.level / 12));
   const RESTART = { x: 62, y: 442, width: 266, height: 52 };
   const N = 1;
   const E = 2;
@@ -107,7 +108,7 @@
     state.litSigns = SIGNS.filter(({ index }) => state.powered.has(index) && state.tiles[index] & N);
   }
   function startRound(round) {
-    const scramble = SCRAMBLES[(round - 1) % SCRAMBLES.length];
+    const scramble = SCRAMBLES[(round - 1 + levelConfig.level + (levelConfig.layout?.[0] || 0)) % SCRAMBLES.length];
     state = {
       phase: "playing",
       round,

@@ -7,6 +7,7 @@
   const WIDTH = 390;
   const HEIGHT = 696;
   const PAIR_COUNT = 6;
+  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1 };
   const MISMATCH_DELAY = 760;
   const DECKS = [
     [0, 2, 4, 1, 5, 0, 3, 2, 1, 4, 3, 5],
@@ -35,7 +36,7 @@
   const traceRun = Date.now();
   let traceSequence = 0;
   function newRound(round, phase) {
-    const deckIndex = (round - 1) % DECKS.length;
+    const deckIndex = (round - 1 + levelConfig.level * 3) % DECKS.length;
     return {
       phase,
       round,

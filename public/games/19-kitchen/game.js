@@ -308,6 +308,7 @@ var require_art = __commonJS({
 
 // game.js
 var { recipes, shifts, lossLabels, openShift, queuedOrders, readyOrders, serviceEnd, act } = require_kitchen();
+var portfolioLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
 var { C, createArt } = require_art();
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
@@ -350,11 +351,12 @@ function resize() {
   draw();
 }
 function start(index, from) {
-  state = openShift(index);
+  const directedIndex = (index + portfolioLevel.level + (portfolioLevel.layout?.[4] || 0)) % shifts.length;
+  state = openShift(directedIndex);
   deliveries = [];
   feedback = { headline: "点空锅下第一单", detail: "下锅、出锅或点「下一拍」，炉火都会走一拍。", color: C.gold };
   phase = "play";
-  log("open", { round: ++round, from, shift: index + 1, beat: state.beat, goal: state.shift.goal });
+  log("open", { round: ++round, from, shift: directedIndex + 1, beat: state.beat, goal: state.shift.goal });
 }
 function orderLabel(order) {
   return "#" + order.id;

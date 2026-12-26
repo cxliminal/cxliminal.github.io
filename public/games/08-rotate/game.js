@@ -8,7 +8,8 @@
   const HEIGHT = 642;
   const ART_SIZE = 360;
   const ROWS = 3;
-  const MOVE_LIMIT = 25;
+  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+  const MOVE_LIMIT = Math.max(10, 25 - Math.floor(levelConfig.level / 8));
   const START_ANGLES = [
     [0, 3, 1, 2, 3, 0, 1, 3, 2],
     [2, 0, 3, 1, 1, 2, 0, 3, 1],
@@ -56,7 +57,7 @@
     console.info("[rotate-state] " + JSON.stringify({ event, tile, ...getState() }));
   }
   function startRound() {
-    angles = START_ANGLES[round % START_ANGLES.length].slice();
+    angles = START_ANGLES[(round + levelConfig.level + (levelConfig.layout?.[1] || 0)) % START_ANGLES.length].slice();
     round += 1;
     moves = 0;
     phase = "playing";
