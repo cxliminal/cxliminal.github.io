@@ -1,3 +1,4 @@
+import { newPattern, uniqueStages } from './graph-pattern.js';
 import { stream, series } from './random.js';
 
 const around = (n, i) =>
@@ -41,22 +42,39 @@ export function circuit(level) {
   return { solved, scramble, moveLimit: cost + Math.max(1, 8 - Math.floor(level / 15)) };
 }
 
-// Arrow tiles also turn a neighbour. Links point east or south, so they can always be solved in reading order.
+// Every arrow points east or south. This triangular system has one minimal turn count
+// per tile, even when two arrows converge or a target has an arrow of its own.
+const rotationStage = uniqueStages((level, seen) => {
+  const { shuffle, pick } = stream(8, level);
+  const count = Math.floor(Math.sqrt(((level - 1) * 64) / 115));
+  const cost = 3 + Math.floor(Math.sqrt((level - 1) * 2.5));
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const links = Array(9).fill(-1);
+    const sources = shuffle(series(8, (i) => i)).slice(0, count);
+    for (const i of sources) links[i] = pick(around(3, i).filter((j) => j > i));
+    const destinations = sources.map((i) => links[i]);
+    if (level >= 32 && new Set(destinations).size === count) continue;
+    if (level >= 32 && !destinations.some((j) => links[j] >= 0)) continue;
+    if (level >= 88 && !destinations.some((j) => links[j] >= 0 && links[links[j]] >= 0)) continue;
+    // Every displayed link participates in the shortest solution.
+    const turns = links.map((j) => Number(j >= 0));
+    for (let t = count; t < cost; t++) {
+      const candidates = turns.flatMap((v, i) => (v < 3 ? [i] : []));
+      turns[pick(candidates)]++;
+    }
+    const angles = turns.map((x) => (4 - x) % 4);
+    links.forEach((j, i) => {
+      if (j >= 0) angles[j] = (angles[j] + 4 - turns[i]) % 4;
+    });
+    if (!newPattern(seen, links.map((j) => (j < 0 ? [] : [j])), angles)) continue;
+    return { links, angles, moveLimit: cost + 8 - Math.floor((level - 1) / 14) };
+  }
+  throw Error('Missing rotation pattern ' + level);
+});
+
 export function rotate(level) {
-  const { next, shuffle, pick } = stream(8, level);
-  const links = Array(9).fill(-1);
-  for (const i of shuffle(series(8, (i) => i)).slice(0, Math.floor(level / 20))) {
-    links[i] = pick(around(3, i).filter((j) => j > i));
-  }
-  const turns = Array(9).fill(0);
-  for (const i of shuffle(series(9, (i) => i)).slice(0, 5 + Math.floor(level / 24))) {
-    turns[i] = 1 + next(3);
-  }
-  const angles = turns.map((x) => (4 - x) % 4);
-  links.forEach((j, i) => {
-    if (j >= 0) angles[j] = (angles[j] + 4 - turns[i]) % 4;
-  });
-  return { links, angles, moveLimit: turns.reduce((a, b) => a + b, 0) + 7 - Math.floor(level / 18) };
+  const { angles, links, moveLimit } = rotationStage(level);
+  return { angles: angles.slice(), links: links.slice(), moveLimit };
 }
 
 const modes = ['left', 'right', 'split'];
@@ -127,36 +145,39 @@ export function water(level) {
   throw Error('No playable water distribution for level ' + level);
 }
 
-function nextMerge(level, seen) {
+export const merge = uniqueStages((level, seen) => {
   const { next, pick } = stream(10, level);
-  const goal = level < 71 ? 4 : 5;
-  const cost = 2 + Math.floor((level - 1) / 15);
-  // Repeatedly split a crystal into two equal neighbours. Reversing these splits is a legal route.
-  for (;;) {
+  const goal = level < 26 ? 4 : 5;
+  const cost = 2 + Math.floor(Math.sqrt(level - 1));
+  const extras = level < 10 ? 0 : level < 37 ? 1 : level < 65 ? 2 : 3;
+  const cells = series(16, (i) => i);
+  const neighbors = cells.map((i) => around(4, i));
+  for (let attempt = 0; attempt < 300; attempt++) {
+    // Reversing the splits gives a solution in exactly cost moves.
     const puzzle = Array(16).fill(0);
     puzzle[next(16)] = goal;
     let n = 0;
     for (; n < cost; n++) {
       const options = [];
       puzzle.forEach((value, i) => {
-        if (value > 1) for (const j of around(4, i)) if (!puzzle[j]) options.push([i, j]);
+        if (value > 1) for (const j of neighbors[i]) if (!puzzle[j]) options.push([i, j]);
       });
       if (!options.length) break;
       const [i, j] = pick(options);
       puzzle[j] = --puzzle[i];
     }
-    if (n === cost && !seen.has(puzzle.join('')))
-      return { puzzle, goal, moveLimit: cost + Math.max(0, 2 - Math.floor(level / 35)) };
+    if (n !== cost) continue;
+    // Spare crystals offer real competing merges. Each weighs one unit, so at most
+    // extras inputs can be skipped. No solution can take fewer than cost merges.
+    for (let i = 0; i < extras; i++) {
+      const choices = cells.filter((c) => !puzzle[c] && neighbors[c].some((j) => puzzle[j] === 1));
+      if (!choices.length) break;
+      puzzle[pick(choices)] = 1;
+    }
+    if (puzzle.filter(Boolean).length !== cost + extras + 1) continue;
+    const adjacent = neighbors.map((row, i) => (puzzle[i] ? row.filter((j) => puzzle[j]) : []));
+    const labels = puzzle.map((v) => (v ? goal - v : -1));
+    if (newPattern(seen, adjacent, labels)) return { puzzle, goal, moveLimit: cost, extras };
   }
-}
-
-const mergeBank = [];
-const occupied = new Set();
-export function merge(level) {
-  while (mergeBank.length < level) {
-    const stage = nextMerge(mergeBank.length + 1, occupied);
-    occupied.add(stage.puzzle.join(''));
-    mergeBank.push(stage);
-  }
-  return mergeBank[level - 1];
-}
+  throw Error('Missing crystal layout ' + level);
+});

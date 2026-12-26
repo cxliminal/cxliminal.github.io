@@ -10,7 +10,7 @@ import { rotate as rotateStage } from "../stages/puzzles.js";
   const ART_SIZE = 360;
   const ROWS = 3;
   const { moveLimit: MOVE_LIMIT, angles: initialAngles, links } = rotateStage(tt.stage);
-  const coupled = links.some(index => index >= 0);
+  const coupled = links.filter(index => index >= 0).length;
   const BOARD = { x: 24, y: 220, size: 342, gap: 5 };
   const TILE_SIZE = (BOARD.size - BOARD.gap * (ROWS - 1)) / ROWS;
   const START = { x: 24, y: 552, w: 342, h: 61 };
@@ -301,7 +301,7 @@ import { rotate as rotateStage } from "../stages/puzzles.js";
     box(24, 114, 342, 411, 16, "#f3e7cb");
     artworkAt(34, 124, 322);
     label("月湾灯塔", 40, 484, 27, "#203940", 800);
-    label("9 块拼图", 348, 487, 16, "#45615f", 700, "right");
+    label(coupled ? coupled + " 个联动块" : "9 块拼图", 348, 487, 16, "#45615f", 700, "right");
     drawAction(START, "开始拼图", "start");
   }
   function drawProgress() {
@@ -352,7 +352,7 @@ import { rotate as rotateStage } from "../stages/puzzles.js";
   function drawGame() {
     label("旋转拼图", 24, 28, 30, COLOR.cream, 800);
     box(279, 12, 87, 31, 15, "#172e37", COLOR.edge);
-    label(`第 ${round} 局`, 322.5, 28, 15, COLOR.cream, 700, "center");
+    label(coupled ? `联动 ${coupled} 块` : "单块旋转", 322.5, 28, 15, COLOR.cream, 700, "center");
     drawProgress();
     label(phase === "playing" ? (coupled ? "箭头所指的邻块会跟着转 90°" : "点一块，顺时针转 90°") : "月湾灯塔", 24, 204, 16, COLOR.cream, 700);
     box(BOARD.x - 5, BOARD.y - 5, BOARD.size + 10, BOARD.size + 10, 12, "#0c2029", COLOR.edge);

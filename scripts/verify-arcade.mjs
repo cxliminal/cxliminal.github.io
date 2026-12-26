@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { verify } from './game-probe.mjs';
+import './verify-level-graphs.mjs';
 
 export const arcadeRuns = [];
 arcadeRuns[2] = verify(2, '{startRound, step, startJump, canLand, floors, FLIGHT}', (g) => {
@@ -151,27 +152,35 @@ arcadeRuns[9] = verify(
   }
 );
 
-function solveMerge(board, goal, visited = new Set()) {
-  if (board.includes(goal)) return [];
-  const key = board.join('');
-  if (visited.has(key)) return null;
-  visited.add(key);
-  for (let i = 0; i < 16; i++) {
-    if (!board[i]) continue;
-    for (const j of [i - 4, i + 4, i % 4 !== 0 ? i - 1 : -1, i % 4 !== 3 ? i + 1 : -1]) {
-      if (board[i] !== board[j]) continue;
-      const copy = board.slice();
-      copy[i] = 0;
-      copy[j]++;
-      const rest = solveMerge(copy, goal, visited);
-      if (rest) return [[i, j], ...rest];
+// Each result is a tree of disjoint input crystals ending in a specific cell.
+// Combining the two subtrees in either order leaves both roots ready for the final move.
+function solveMerge(board, goal, limit) {
+  const plans = Array.from({ length: goal + 1 }, () => board.map(() => new Map()));
+  board.forEach((v, i) => {
+    if (v) plans[v][i].set(1 << i, []);
+  });
+  for (let rank = 1; rank < goal; rank++) {
+    for (const [i, sources] of plans[rank].entries()) {
+      for (const j of [i - 4, i + 4, i % 4 !== 0 ? i - 1 : -1, i % 4 !== 3 ? i + 1 : -1]) {
+        if (!board[j]) continue;
+        for (const [left, a] of sources) {
+          for (const [right, b] of plans[rank][j]) {
+            if ((left & right) || a.length + b.length >= limit) continue;
+            const next = plans[rank + 1][j];
+            if (next.has(left | right)) continue;
+            const path = [...a, ...b, [i, j]];
+            if (rank + 1 === goal) return path;
+            next.set(left | right, path);
+          }
+        }
+      }
     }
   }
   return null;
 }
 arcadeRuns[10] = verify(10, '{puzzle,goal,moveLimit,beginRound,tapCell}', (g) => {
-  const moves = solveMerge(g.puzzle, g.goal);
-  assert(moves && moves.length <= g.moveLimit);
+  const moves = solveMerge(g.puzzle, g.goal, g.moveLimit);
+  assert.equal(moves?.length, g.moveLimit, 'crystal mass bound must be achievable');
   g.beginRound();
   for (const [a, b] of moves) {
     g.tapCell(a);

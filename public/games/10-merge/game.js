@@ -12,7 +12,7 @@ import { merge as mergeStage } from "../stages/puzzles.js";
   const cellX = 36;
   const cellY = 232;
   const action = { x: 24, y: 646, w: 342, h: 52 };
-  const { moveLimit, goal, puzzle } = mergeStage(tt.stage);
+  const { moveLimit, goal, puzzle, extras } = mergeStage(tt.stage);
   const colors = {
     ink: "#f3f4ec",
     muted: "#abbdc0",
@@ -255,7 +255,7 @@ import { merge as mergeStage } from "../stages/puzzles.js";
     switch (state.phase) {
       case "ready":
         title = moveLimit + " 步内合出 " + goal + " 阶晶体";
-        detail = "先点一块，再点上下左右相邻的同阶方块";
+        detail = extras ? "有 " + extras + " 颗多余晶体，选好保留的位置" : "先点一块，再点上下左右相邻的同阶方块";
         button = "开始挑战";
         break;
       case "won":
@@ -272,7 +272,7 @@ import { merge as mergeStage } from "../stages/puzzles.js";
         break;
       default:
         title = state.message || (state.selected === null ? "先点一块晶体" : "再点相邻的同阶晶体");
-        detail = state.selected === null ? "只扣成功合成的步数" : "新晶体留在第二次点击的位置";
+        detail = state.selected === null ? (extras ? "留出 " + extras + " 颗不用，其余合成目标" : "只扣成功合成的步数") : "新晶体留在第二次点击的位置";
     }
     label(title, width / 2, 594, 24, { color: tone, weight: 800, align: "center" });
     label(detail, width / 2, 622, 15, { color: colors.muted, align: "center" });
