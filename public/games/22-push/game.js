@@ -322,7 +322,8 @@ var require_session = __commonJS({
       Object.keys(best).forEach((id2) => {
         if (!(Number(id2) >= 1 && Number(id2) <= levels.length && Number.isInteger(best[id2]) && best[id2] > 0)) delete best[id2];
       });
-      let id = Number.isInteger(data.id) && levels[data.id - 1] ? data.id : 1;
+      const forcedLevel = Math.max(1, Math.min(levels.length, Number(globalThis.__PORTFOLIO_LEVEL || data.id || 1)));
+      let id = levels[forcedLevel - 1] ? forcedLevel : 1;
       let screen = "home", page = Math.floor((id - 1) / 25), map, state, path = "", history = [], distances;
       let note = "", storageOK = true;
       function save() {

@@ -83,6 +83,18 @@ var require_rules = __commonJS({
 
 // game.js
 var { ARMS, CHARM_NAMES, ORDERS, createRound, armLabel, measure, select, useHook, evaluate } = require_rules();
+var mobileLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+var baseMobileOrders = ORDERS.slice();
+for (var mobileIndex = ORDERS.length; mobileIndex < 120; mobileIndex += 1) {
+  var mobileSeed = mobileLevel.layout?.[mobileIndex % (mobileLevel.layout?.length || 1)] || mobileIndex;
+  var weights = {
+    moon: 2 + ((mobileIndex + mobileSeed) % 5),
+    drop: 1 + ((mobileIndex * 2 + mobileSeed) % 5),
+    shell: 1 + ((mobileIndex * 3 + mobileSeed) % 4),
+  };
+  if (mobileIndex % 3 !== 0) weights.bell = 1 + ((mobileIndex + 2) % 5);
+  ORDERS.push({ name: `独立风铃 ${String(mobileIndex + 1).padStart(3, "0")}`, weights, closed: [ARMS[(mobileIndex + mobileSeed) % ARMS.length], mobileIndex % 4 === 0 ? ARMS[(mobileIndex + 3) % ARMS.length] : 99].filter((arm) => arm !== 99) });
+}
 var api = tt;
 var canvas = api.createCanvas();
 var ctx = canvas.getContext("2d");
@@ -539,4 +551,4 @@ if (typeof api.onHide === "function") api.onHide(() => {
 });
 report("boot", { phase: "loading" });
 resize();
-startRound(0);
+startRound(Math.min(ORDERS.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || mobileLevel.level || 1) - 1)));

@@ -116,6 +116,24 @@ var require_rail = __commonJS({
 
 // game.js
 var { MODES, LEVELS, goal, newRound, plan, advance, nodeName } = require_rail();
+var portfolioLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+var baseRailLevels = LEVELS.slice();
+for (var railIndex = LEVELS.length; railIndex < 120; railIndex += 1) {
+  var railSeed = portfolioLevel.layout?.[railIndex % (portfolioLevel.layout?.length || 1)] || railIndex;
+  var railLast = 6 + (railIndex % 8);
+  var railGateA = 1 + ((railSeed + railIndex) % Math.max(2, railLast - 2));
+  var railGateB = Math.min(railLast - 1, railGateA + 2 + ((railIndex + railSeed) % 3));
+  LEVELS.push({
+    name: `独立调度 ${String(railIndex + 1).padStart(3, "0")}`,
+    last: railLast,
+    gates: [railGateA, railGateB],
+    length: 2 + (railIndex % 4),
+    starts: [railIndex % 3, railLast - (railIndex % 3)],
+    limit: 8 + (railIndex % 7),
+    eastHold: railIndex % 5,
+    briefing: `第 ${railIndex + 1} 关：侧线与主线的时序重新编排。`
+  });
+}
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
 var WIDTH = 390;
@@ -140,8 +158,8 @@ var reasons = {
   swap: ["迎面阻塞", "同一段轨道不能同时相向通过。"],
   timeout: ["调度超时", "拍数已用完，还有列车未到终点。"]
 };
-var levelIndex = 0;
-var state = newRound(LEVELS[0]);
+var levelIndex = Math.min(LEVELS.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || portfolioLevel.level || 1) - 1));
+var state = newRound(LEVELS[levelIndex]);
 var intro = true;
 var round = 0;
 var view;
@@ -497,7 +515,7 @@ function drawControls(level, next) {
   });
   type("指令会保留，进侧线仅在入口岔格生效。", 20, 551, 13, C.muted);
   const hints = ["同一格或同一段轨道一次只容一辆车。", "先让能进侧线的车腾开主线。", "侧线和主线共用两个岔口。", "红灯只限制蓝车从东站开出。"];
-  type(hints[levelIndex], 20, 571, 13, C.muted);
+  type(hints[levelIndex % hints.length], 20, 571, 13, C.muted);
   button("重开", 18, 588, 95, 58, () => launch(levelIndex, "restart"), false, C.cream, 16);
   button("推进一拍  →", 125, 588, 247, 58, step, true, alert ? C.alert : C.cream, 19);
 }

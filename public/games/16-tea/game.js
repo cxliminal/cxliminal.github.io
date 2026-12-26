@@ -75,6 +75,14 @@ var require_rules = __commonJS({
 
 // game.js
 var { createRound, pour, recipes, solution } = require_rules();
+var teaLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+var baseTeaRecipes = recipes.slice();
+for (var teaIndex = recipes.length; teaIndex < 120; teaIndex += 1) {
+  var teaBase = baseTeaRecipes[teaIndex % baseTeaRecipes.length];
+  var teaDelta = ((teaLevel.layout?.[teaIndex % (teaLevel.layout?.length || 1)] || teaIndex) % 5) - 2;
+  var teaCapacity = teaBase.capacity.map((value, index) => Math.max(2, value + teaDelta + (index === 0 ? 0 : teaIndex % 3)));
+  recipes.push({ ...teaBase, tea: `独立茶席 ${String(teaIndex + 1).padStart(3, "0")}`, capacity: teaCapacity, target: Math.max(1, Math.min(teaCapacity[2] - 1, teaBase.target + (teaIndex % 3) - 1)), limit: Math.max(3, teaBase.limit - (teaIndex % 4) + 2) });
+}
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
 var width = 390;
@@ -100,7 +108,7 @@ var colors = {
   red: "#efb09b",
   green: "#bfecd5"
 };
-var round = createRound(1, 0);
+var round = createRound(1, Math.min(recipes.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || teaLevel.level || 1) - 1)));
 var screen = "ready";
 var source = null;
 var suggested = null;

@@ -71,8 +71,8 @@ var require_market = __commonJS({
       ...route,
       lots: route.lots.map(([good, rival, opening, cap, value]) => ({ good, rival, opening, cap, value }))
     }));
-    function createMarket2() {
-      let routeIndex = -1;
+    function createMarket2(startIndex = 0) {
+      let routeIndex = startIndex - 1;
       let route = routes[0];
       let phase = "intro";
       let round = 0;
@@ -160,7 +160,8 @@ var { createMarket, goods, rivals, STEP, ORDER_BONUS } = require_market();
 var api = tt;
 var canvas = api.createCanvas();
 var ctx = canvas.getContext("2d");
-var market = createMarket();
+var auctionLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+var market = createMarket((Math.max(1, globalThis.__PORTFOLIO_LEVEL || auctionLevel.level || 1) - 1) % 3);
 var W = 390;
 var H = 740;
 var C = {

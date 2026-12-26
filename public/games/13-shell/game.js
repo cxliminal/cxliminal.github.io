@@ -17,7 +17,9 @@ var require_round = __commonJS({
       { count: 9, order: "CDHGBEAFI" }
     ];
     function roundAt(index, previousHeavy) {
-      const { count, order } = examples[index % examples.length];
+      const base = examples[index % examples.length];
+      const count = Math.min(9, base.count + Math.floor(index / examples.length) % 2);
+      const order = base.order.slice((index * 2) % base.order.length) + base.order.slice(0, (index * 2) % base.order.length);
       const turn = Math.floor(index / examples.length) % order.length;
       return {
         shells: alphabet.slice(0, count).split(""),
@@ -333,6 +335,7 @@ var outcomes = {
 };
 var viewport = null;
 var hotspots = [];
+var shellLevel = globalThis.__PORTFOLIO_LEVEL || 1;
 var round = null;
 var notice = "";
 var press = null;
@@ -417,7 +420,7 @@ function intro() {
   button("开始第一局", 22, 645, 346, 51, startRound);
 }
 function startRound() {
-  round = round ? new Round(round.index + 1, round.heavy) : new Round(0);
+  round = round ? new Round(round.index + 1, round.heavy) : new Round(shellLevel - 1);
   notice = "";
   log("round_started", { location: places[round.index % places.length], shells: round.shells.length, remaining: round.remaining });
   draw();

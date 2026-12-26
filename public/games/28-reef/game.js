@@ -771,6 +771,7 @@ function readSave() {
   }
   return { done: [], active: null };
 }
+var portfolioReefLevel = Math.max(1, Math.min(150, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
 var model = {
   page: "home",
   chapter: 0,
@@ -779,12 +780,15 @@ var model = {
   speed: 1,
   save: readSave(),
   run: null,
+  portfolioLevel: portfolioReefLevel,
   get resumeLevel() {
+    if (this.portfolioLevel) return this.portfolioLevel;
     if (this.save.active) return this.save.active.id;
     for (let n = 1; n <= 150; n++) if (!this.save.done.includes(n)) return n;
     return 150;
   }
 };
+model.save.active = null;
 function save() {
   const s = model.run;
   if (s && (s.phase === "prep" || s.phase === "flow")) model.save.active = rules.pack(s);

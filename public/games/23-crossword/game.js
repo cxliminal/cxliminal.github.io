@@ -604,6 +604,7 @@ var require_session = __commonJS({
         if (s && validId(s.current) && s.solved && s.drafts && typeof s.solved === "object" && typeof s.drafts === "object") save = s;
       } catch (_) {
       }
+      save.current = Math.min(150, Math.max(1, Number(globalThis.__PORTFOLIO_LEVEL || save.current || 1)));
       const state = { screen: "home", overlay: "", page: -1, puzzle: null, word: 0, cursor: "", values: {}, errors: [], message: "", dirtySave: false };
       function persist() {
         try {

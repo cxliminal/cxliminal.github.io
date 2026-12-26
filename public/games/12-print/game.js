@@ -107,6 +107,23 @@ var require_press = __commonJS({
 
 // game.js
 var { side, inks, orders, composite, compare } = require_press();
+var printLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+var basePrintOrders = orders.slice();
+function shiftPrintCell(cell, dx, dy) {
+  var x = (cell % side + dx) % side;
+  var y = (Math.floor(cell / side) + dy) % side;
+  if (x < 0) x += side;
+  if (y < 0) y += side;
+  return y * side + x;
+}
+for (var printIndex = orders.length; printIndex < 120; printIndex += 1) {
+  var printBase = basePrintOrders[printIndex % basePrintOrders.length];
+  var printShiftX = (printIndex + (printLevel.layout?.[0] || 0)) % 5 - 2;
+  var printShiftY = (Math.floor(printIndex / 5) + (printLevel.layout?.[1] || 0)) % 5 - 2;
+  var printPlates = printBase.plates.map((plate) => ({ ...plate, cells: plate.cells.map((cell) => shiftPrintCell(cell, printShiftX, printShiftY)) }));
+  var printTarget = printBase.target?.map((cell) => cell < 0 ? cell : shiftPrintCell(cell, printShiftX, printShiftY));
+  orders.push({ ...printBase, name: `独立版画 ${String(printIndex + 1).padStart(3, "0")}`, plates: printPlates, target: printTarget });
+}
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
 var W = 390;
@@ -126,7 +143,7 @@ var C = {
   yellow: "#f1bc63"
 };
 var stage = "intro";
-var number = 0;
+var number = Math.min(orders.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || printLevel.level || 1) - 1));
 var history = [];
 var currentPlate = 0;
 var currentInk = 0;

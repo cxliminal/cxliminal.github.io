@@ -726,6 +726,8 @@ function cancel() {
   dirty = true;
 }
 load();
+var portfolioPotteryLevel = Math.max(1, Math.min(levels.length, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
+select(portfolioPotteryLevel);
 s.page = s.level.ch;
 viewport();
 api.onTouchStart(start);

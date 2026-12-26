@@ -679,7 +679,10 @@ function readSave() {
   }
 }
 var save = readSave();
-var ui = { page: "home", chapter: 0, level: levels[0], run: newRun(levels[0]), tool: 0, sheet: 0, message: "", save };
+var portfolioFarmLevel = Math.max(1, Math.min(levels.length, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
+save.recent = portfolioFarmLevel;
+save.runs = save.runs && typeof save.runs === "object" ? save.runs : {};
+var ui = { page: "home", chapter: 0, level: levels[portfolioFarmLevel - 1], run: newRun(levels[portfolioFarmLevel - 1]), tool: 0, sheet: 0, message: "", save };
 var zones = [];
 var viewport;
 var press;

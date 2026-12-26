@@ -261,6 +261,8 @@ var require_session = __commonJS({
         }
       } catch (e) {
       }
+      const forcedLevel = Math.max(1, Math.min(levels.length, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
+      save.last = forcedLevel;
       const s = {
         page: "home",
         modal: "",

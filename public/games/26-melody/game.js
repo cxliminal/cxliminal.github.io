@@ -573,6 +573,11 @@ function readSave() {
   return { id: valid(data.id) ? data.id : 1, draft: data.draft || null, best, assisted: data.assisted !== false };
 }
 var save = readSave();
+var portfolioMelodyLevel = Math.max(1, Math.min(150, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
+if (save.id !== portfolioMelodyLevel) {
+  save.id = portfolioMelodyLevel;
+  save.draft = null;
+}
 var state = {
   screen: "home",
   level: makeLevel(save.id),

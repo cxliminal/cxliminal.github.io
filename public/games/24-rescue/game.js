@@ -473,6 +473,12 @@ function readSave() {
   return { version: 1, id: 1, actions: [], unit: 0, best: {} };
 }
 var save = readSave();
+var portfolioRescueLevel = Math.max(1, Math.min(levels.length, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
+if (save.id !== portfolioRescueLevel) {
+  save.id = portfolioRescueLevel;
+  save.actions = [];
+  save.unit = 0;
+}
 var L = levels[save.id - 1];
 var s = restore(L, save.actions);
 var unit = save.unit;

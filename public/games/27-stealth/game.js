@@ -287,6 +287,9 @@ var require_session = __commonJS({
     }
     function createSession(api) {
       const book = loadSave(api);
+      const forced = Math.max(1, Math.min(rawLevels.length, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
+      book.current = forced;
+      book.trail = "";
       const s = {
         book,
         screen: "home",

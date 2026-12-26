@@ -479,12 +479,20 @@ var require_atlas = __commonJS({
 // game.js
 var charts = require_charts();
 var { Trail, firstHit } = require_trail();
+var starsLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+var baseStarCharts = charts.slice();
+for (var starIndex = charts.length; starIndex < 120; starIndex += 1) {
+  var starBase = baseStarCharts[starIndex % baseStarCharts.length];
+  var starShift = (starsLevel.layout?.[starIndex % (starsLevel.layout?.length || 1)] || starIndex) % 70 - 35;
+  var starStars = starBase.stars.map(([x, y], index) => [Math.max(0, Math.min(1000, x + starShift + (index % 3) * (starIndex % 5))), Math.max(0, Math.min(1000, y + ((starIndex * 11 + index * 7) % 61) - 30))]);
+  charts.push({ ...starBase, name: `独立星图 ${String(starIndex + 1).padStart(3, "0")}`, stars: starStars, edges: starBase.edges.map(([a, b]) => [a, b]) });
+}
 var createAtlas = require_atlas();
 var canvas = tt.createCanvas();
 var context = canvas.getContext("2d");
 var atlas = createAtlas(context);
 var layout;
-var chapter = 0;
+var chapter = Math.min(charts.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || starsLevel.level || 1) - 1));
 var trail = new Trail(charts[chapter]);
 var view = "intro";
 var turn = 0;
@@ -551,7 +559,7 @@ function pick(star, input) {
   if (trail.phase === "stuck" || trail.phase === "win") record(trail.phase);
 }
 function activate(button) {
-  if (button === "start") openChart(0, "begin");
+  if (button === "start") openChart(chapter, "begin");
   if (button === "retry") openChart(chapter, "restart");
   if (button === "next") {
     const last = chapter === charts.length - 1;

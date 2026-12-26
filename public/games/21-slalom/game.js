@@ -538,6 +538,8 @@ function load() {
   return data;
 }
 var saved = load();
+var slalomPortfolioLevel = Math.min(150, Math.max(1, Number(globalThis.__PORTFOLIO_LEVEL || 1)));
+saved.current = slalomPortfolioLevel;
 var m = {
   saved,
   course: getCourse(saved.current),

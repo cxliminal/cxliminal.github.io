@@ -366,6 +366,19 @@ var {
   arrive,
   scoreOf
 } = require_voyage();
+var portfolioRiverLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+var baseRiverReaches = REACHES.slice();
+for (var riverIndex = REACHES.length; riverIndex < 120; riverIndex += 1) {
+  var riverSeed = portfolioRiverLevel.layout?.[riverIndex % (portfolioRiverLevel.layout?.length || 1)] || riverIndex;
+  var riverBase = baseRiverReaches[riverIndex % baseRiverReaches.length];
+  REACHES.push({
+    ...riverBase,
+    name: `独立河段 ${String(riverIndex + 1).padStart(3, "0")}`,
+    flow: Math.max(-24, Math.min(24, riverBase.flow + (riverSeed % 9) - 4)),
+    gate: [Math.max(18, Math.min(82, riverBase.gate[0] + (riverSeed % 11) - 5)), Math.max(6, riverBase.gate[1] - (riverIndex % 3))],
+    shoals: riverBase.shoals.map(([center, radius, near, far], index) => [Math.max(12, Math.min(88, center + ((riverSeed + index * 7) % 13) - 6)), Math.max(6, radius - (riverIndex % 3)), Math.max(0.2, near - (riverIndex % 4) / 100), Math.min(0.9, far + (riverIndex % 4) / 100)])
+  });
+}
 var { panel, oval, segment, arrow, makeScenery, river } = require_river_art();
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
@@ -611,6 +624,8 @@ function tick() {
 function activate(id) {
   if (id === "start" || id === "restart") {
     voyage = newVoyage((voyage?.round ?? 0) + 1);
+    voyage.reach = Math.min(REACHES.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || portfolioRiverLevel.level || 1) - 1));
+    voyage.x = 50 + ((portfolioRiverLevel.layout?.[0] || 0) % 7) - 3;
     journal = [];
     passageAtEnd = null;
     log(id, { round: voyage.round, phase: voyage.phase, reach: 1, x: voyage.x, flags: voyage.flags, hull: voyage.hull });
