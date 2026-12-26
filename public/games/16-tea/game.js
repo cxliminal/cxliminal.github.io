@@ -1,3 +1,4 @@
+import { teaStages } from "../stages/workshop.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -11,12 +12,7 @@ var __commonJS = (cb, mod) => function __require() {
 var require_rules = __commonJS({
   "rules.js"(exports, module) {
     "use strict";
-    var recipes2 = [
-      { tea: "桂花乌龙", capacity: [8, 5, 3], target: 4, limit: 7 },
-      { tea: "陈皮红茶", capacity: [10, 6, 4], target: 2, limit: 3 },
-      { tea: "蜜香水仙", capacity: [10, 7, 3], target: 5, limit: 9 },
-      { tea: "炭焙铁观音", capacity: [13, 9, 5], target: 7, limit: 8 }
-    ];
+    var recipes2 = [];
     function createRound2(number, recipeIndex) {
       const recipe = recipes2[recipeIndex % recipes2.length];
       return { number, recipeIndex: recipeIndex % recipes2.length, recipe, volumes: [recipe.capacity[0], 0, 0], moves: 0, winner: -1, phase: "pouring" };
@@ -75,14 +71,7 @@ var require_rules = __commonJS({
 
 // game.js
 var { createRound, pour, recipes, solution } = require_rules();
-var teaLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-var baseTeaRecipes = recipes.slice();
-for (var teaIndex = recipes.length; teaIndex < 120; teaIndex += 1) {
-  var teaBase = baseTeaRecipes[teaIndex % baseTeaRecipes.length];
-  var teaDelta = ((teaLevel.layout?.[teaIndex % (teaLevel.layout?.length || 1)] || teaIndex) % 5) - 2;
-  var teaCapacity = teaBase.capacity.map((value, index) => Math.max(2, value + teaDelta + (index === 0 ? 0 : teaIndex % 3)));
-  recipes.push({ ...teaBase, tea: `独立茶席 ${String(teaIndex + 1).padStart(3, "0")}`, capacity: teaCapacity, target: Math.max(1, Math.min(teaCapacity[2] - 1, teaBase.target + (teaIndex % 3) - 1)), limit: Math.max(3, teaBase.limit - (teaIndex % 4) + 2) });
-}
+recipes.push(...teaStages());
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
 var width = 390;
@@ -108,7 +97,7 @@ var colors = {
   red: "#efb09b",
   green: "#bfecd5"
 };
-var round = createRound(1, Math.min(recipes.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || teaLevel.level || 1) - 1)));
+var round = createRound(tt.stage, tt.stage - 1);
 var screen = "ready";
 var source = null;
 var suggested = null;
@@ -172,6 +161,7 @@ function redraw() {
       log("pour_complete", { from: result.from, to: result.to, amount: result.amount * 100 });
       if (round.phase !== "pouring") {
         screen = round.phase;
+        tt.finishStage(screen === "won");
         log("settled", { result: screen, winner: round.winner });
       }
     }
@@ -262,7 +252,7 @@ function renderTicket() {
   for (let y = 101; y < 204; y += 7) line(217, y, 217, y + 3, "#b88d58");
   ellipse(217, 86, 6, 6, colors.background);
   ellipse(217, 217, 6, 6, "#0b221e");
-  label(round.recipe.target * 100, 281, 148, 53, "#5c3921", "center", "serif", 700);
+  label(round.recipe.target * 100, 281, 148, round.recipe.target >= 10 ? 40 : 53, "#5c3921", "center", "serif", 700);
   label("mL", 281, 189, 14, "#68472e", "center");
   leaf(339, 112, -1, 11, "#b68750");
   leaf(346, 127, -0.55, 9, "#c3975b");
@@ -271,7 +261,7 @@ function renderProgress() {
   const remaining = round.recipe.limit - round.moves;
   label("剩余 " + remaining + " 次倒水", 20, 244, 15, remaining === 0 ? colors.red : colors.pale, "left", "sans-serif", 700);
   for (let i = 0; i < round.recipe.limit; i++) {
-    const x = 368 - (round.recipe.limit - i) * 16;
+    const x = 368 - (round.recipe.limit - i) * 14;
     block(x, 240, 12, 8, 3, i < round.moves ? "#355650" : colors.gold);
   }
 }
@@ -442,7 +432,8 @@ function render(now) {
   renderFooter();
 }
 function begin(nextRecipe, event) {
-  if (event !== "start") round = createRound(round.number + 1, nextRecipe);
+  round = createRound(nextRecipe + 1, nextRecipe);
+  tt.startStage(nextRecipe + 1);
   screen = "active";
   source = null;
   suggested = null;
@@ -501,7 +492,7 @@ function activate(point) {
     if (inside(point, retry)) begin(round.recipeIndex, "retry");
     if (inside(point, nextOrder)) begin((round.recipeIndex + 1) % recipes.length, "replay");
   } else if (inside(point, button)) {
-    if (screen === "ready") begin(0, "start");
+    if (screen === "ready") begin(round.recipeIndex, "start");
     else if (screen === "won") begin((round.recipeIndex + 1) % recipes.length, "replay");
     else hint();
   } else if (screen === "active") {

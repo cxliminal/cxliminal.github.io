@@ -1,3 +1,4 @@
+import { memory } from "../stages/arcade.js";
 // game.js
 (function() {
   "use strict";
@@ -7,15 +8,8 @@
   const WIDTH = 390;
   const HEIGHT = 696;
   const PAIR_COUNT = 6;
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1 };
-  const MISMATCH_DELAY = 760;
-  const DECKS = [
-    [0, 2, 4, 1, 5, 0, 3, 2, 1, 4, 3, 5],
-    [5, 3, 1, 4, 2, 3, 0, 4, 5, 0, 2, 1],
-    [2, 1, 5, 0, 4, 3, 5, 1, 4, 3, 0, 2],
-    [4, 2, 3, 3, 0, 5, 1, 4, 2, 5, 1, 0]
-  ];
-  const CARDS = DECKS[0].map((_, index) => ({
+  const { deck, flipLimit, drift, preview, delay: MISMATCH_DELAY } = memory(tt.stage);
+  const CARDS = deck.map((_, index) => ({
     x: 28 + index % 3 * 114,
     y: 192 + Math.floor(index / 3) * 94,
     w: 106,
@@ -36,12 +30,13 @@
   const traceRun = Date.now();
   let traceSequence = 0;
   function newRound(round, phase) {
-    const deckIndex = (round - 1 + levelConfig.level * 3) % DECKS.length;
+    const deckIndex = tt.stage - 1;
     return {
       phase,
       round,
       deckIndex,
-      deck: DECKS[deckIndex],
+      deck: deck.slice(),
+      previewing: false,
       opened: [],
       matched: /* @__PURE__ */ new Set(),
       flipCount: 0,
@@ -49,7 +44,20 @@
       feedback: ""
     };
   }
+  const rules = ["每次翻两张，找齐相同的图案", "配对后，每行余牌向右轮移一格", "配对后，每列余牌向下轮移一格", "配对后余牌轮移，向右、向下交替"];
+  function shiftCards() {
+    if (!drift) return;
+    const across = drift === 1 || drift === 3 && game.matched.size % 4 === 2;
+    const copy = game.deck.slice();
+    for (let line = 0; line < (across ? 4 : 3); line++) {
+      const slots = CARDS.map((_, i) => i).filter(i => !game.matched.has(i) &&
+        (across ? Math.floor(i / 3) : i % 3) === line);
+      slots.forEach((index, i) => { game.deck[index] = copy[slots.at(i - 1)]; });
+    }
+    game.feedback = across ? "配对成功 · 向右移一格" : "配对成功 · 向下移一格";
+  }
   function chooseCard(index) {
+    if (game.previewing) return;
     if (game.opened.length === 2 || game.matched.has(index) || game.opened.includes(index)) return;
     game.opened.push(index);
     game.flipCount += 1;
@@ -63,12 +71,15 @@
         game.opened.length = 0;
         game.feedback = "配对成功";
         if (game.matched.size === CARDS.length) game.phase = "won";
+        else shiftCards();
         event = game.phase === "won" ? "won" : "match";
       } else {
         game.mismatches += 1;
         game.feedback = "图案不同";
         event = "mismatch";
+        const before = game;
         setTimeout(() => {
+          if (before !== game || game.phase !== "playing") return;
           game.opened.length = 0;
           game.feedback = "";
           draw();
@@ -76,6 +87,8 @@
         }, MISMATCH_DELAY);
       }
     }
+    if (game.phase === "playing" && game.flipCount >= flipLimit) game.phase = "lost";
+    if (game.phase !== "playing") tt.finishStage(game.phase === "won");
     draw();
     logState(event, index + 1);
   }
@@ -254,7 +267,7 @@
       rounded(x, y, w, h, 12, "#131c33", "#38485c");
       circle(cx, cy, 11, "#1e343b", "#466960");
       line("#a0d4aa", 2, [cx - 4, cy], [cx - 1, cy + 3], [cx + 5, cy - 4]);
-    } else if (game.opened.includes(index)) {
+    } else if (game.previewing || game.opened.includes(index)) {
       const kind = game.deck[index];
       const { paper, ink, name } = SYMBOLS[kind];
       const edge = game.opened.length === 2 ? "#ffd17b" : "#e0ee95";
@@ -293,7 +306,7 @@
     sparkle(279, 48, 4, "#a6bbec");
     circle(344, 82, 2, "#a6bbec");
     text("记忆翻牌", 28, 48, 45, "#f6f7fb", 800);
-    text("每次翻两张，找齐相同的图案", 29, 89, 16, "#bdcae6", 600);
+    text(rules[drift], 29, 89, 16, "#bdcae6", 600);
     rounded(28, 115, 334, 56, 13, "#111b34", "#3e4f74");
     text("已配对", 43, 132, 13, "#b4c3e4", 600);
     text(`${game.matched.size / 2} / ${PAIR_COUNT}`, 43, 152, 20, "#e2eea0", 750);
@@ -302,11 +315,16 @@
       circle(112 + pair * 15, 151, 4, filled ? "#e2eea0" : "#2b3b5a", filled ? "#e2eea0" : "#536689");
     }
     line("#3e4f74", 1, [224, 126], [224, 160]);
-    text("翻牌次数", 242, 132, 13, "#b4c3e4", 600);
-    text(`${game.flipCount} 次`, 242, 152, 20, "#f6f7fb", 750);
+    text("剩余翻牌", 242, 132, 13, "#b4c3e4", 600);
+    text(`${flipLimit - game.flipCount} 次`, 242, 152, 20, "#f6f7fb", 750);
     rounded(19, 181, 352, 388, 18, "#0b1225", "#293856");
     CARDS.forEach(drawCard);
     if (game.phase === "playing") {
+      if (game.previewing) {
+        text("记住图案的位置", WIDTH / 2, 606, 25, "#e2eea0", 800, "center");
+        text("牌面即将盖回，随后开始翻牌", WIDTH / 2, 640, 15, "#bdcae6", 600, "center");
+        return;
+      }
       let label = "点一张牌";
       let detail = "相同的两张牌会从牌阵中移除";
       let color = "#f6f7fb";
@@ -328,7 +346,7 @@
     }
     const won = game.phase === "won";
     text(
-      won ? `全部配对 · 共翻 ${game.flipCount} 次` : "找齐 6 对即可过关",
+      won ? `全部配对 · 共翻 ${game.flipCount} 次` : game.phase === "lost" ? "翻牌用完了，再试一次" : flipLimit + " 次翻牌内找齐 6 对",
       WIDTH / 2,
       595,
       21,
@@ -338,7 +356,7 @@
     );
     rounded(ACTION.x, ACTION.y + 4, ACTION.w, ACTION.h, 13, "#535e32");
     rounded(ACTION.x, ACTION.y, ACTION.w, ACTION.h, 13, "#e2eea0", "#edf9b7");
-    text(won ? "再来一局" : "开始翻牌", WIDTH / 2, ACTION.y + ACTION.h / 2, 22, "#182119", 800, "center");
+    text(game.phase !== "ready" ? "再来一局" : "开始翻牌", WIDTH / 2, ACTION.y + ACTION.h / 2, 22, "#182119", 800, "center");
   }
   function point(touch) {
     if (!touch) return null;
@@ -352,7 +370,7 @@
   }
   function targetAt(p) {
     if (game.phase !== "playing") return inside(p, ACTION) ? "action" : -1;
-    if (game.opened.length === 2) return -1;
+    if (game.previewing || game.opened.length === 2) return -1;
     return CARDS.findIndex((box) => inside(p, box));
   }
   function startTouch(event) {
@@ -381,8 +399,16 @@
     press = null;
     if (!tap) return;
     if (target === "action") {
-      const replay = game.phase === "won";
+      const replay = game.phase !== "ready";
+      tt.startStage();
       game = newRound(game.round + (replay ? 1 : 0), "playing");
+      const before = game;
+      game.previewing = true;
+      setTimeout(() => {
+        if (game !== before) return;
+        game.previewing = false;
+        draw();
+      }, preview);
       draw();
       logState(replay ? "replay" : "start");
     } else {
@@ -400,7 +426,7 @@
       flipCount: game.flipCount,
       mismatches: game.mismatches,
       revealedIndices: game.opened.map((index) => index + 1),
-      locked: game.opened.length === 2,
+      locked: game.previewing || game.opened.length === 2,
       view: { ...view, designWidth: WIDTH, designHeight: HEIGHT },
       actionRect: game.phase === "playing" ? null : { ...ACTION },
       cardRects: CARDS.map((box) => ({ ...box }))

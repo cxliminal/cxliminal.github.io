@@ -322,8 +322,7 @@ var require_session = __commonJS({
       Object.keys(best).forEach((id2) => {
         if (!(Number(id2) >= 1 && Number(id2) <= levels.length && Number.isInteger(best[id2]) && best[id2] > 0)) delete best[id2];
       });
-      const forcedLevel = Math.max(1, Math.min(levels.length, Number(globalThis.__PORTFOLIO_LEVEL || data.id || 1)));
-      let id = levels[forcedLevel - 1] ? forcedLevel : 1;
+      let id = tt.stage;
       let screen = "home", page = Math.floor((id - 1) / 25), map, state, path = "", history = [], distances;
       let note = "", storageOK = true;
       function save() {
@@ -331,6 +330,7 @@ var require_session = __commonJS({
       }
       function open(n, reset = false) {
         id = n;
+        tt.startStage(id);
         page = Math.floor((id - 1) / 25);
         screen = "play";
         note = "";
@@ -376,6 +376,7 @@ var require_session = __commonJS({
           updateNote();
           if (R.isWin(map, state)) {
             screen = "win";
+            tt.finishStage(true, id);
             best[id] = Math.min(best[id] || Infinity, state.steps);
             delete drafts[id];
             console.info("[22-push] " + JSON.stringify({ event: "won", level: id, steps: state.steps }));
@@ -407,14 +408,7 @@ var require_session = __commonJS({
         note = "已撤回一步。";
         save();
       }
-      function resumeId() {
-        if (Object.hasOwnProperty.call(drafts, id) || !best[id]) return id;
-        for (let i = 1; i < levels.length; i++) {
-          const n = (id - 1 + i) % levels.length + 1;
-          if (!best[n]) return n;
-        }
-        return id;
-      }
+      function resumeId() { return id; }
       function catalog2() {
         page = Math.floor((id - 1) / 25);
         screen = "catalog";
@@ -696,7 +690,7 @@ function home() {
   a.label("第" + folios[chapter] + "卷  ·  " + chapters[chapter][0], 20, H - 182, 20, ink, "bold", "left", "serif");
   a.label("运单 " + pad(level), 340, H - 181, 13, muted, "normal", "right");
   a.label(game.storageOK ? "每走一步都会保存，可随时回到庭院。" : "本机存档暂不可用，本局仍可继续。", 20, H - 153, 12, muted);
-  button("continue", game.done === 0 && !Object.keys(game.drafts).length ? "领取首张运单  →" : "继续搬运  →", 18, H - 122, 324, 52, () => game.open(level), true);
+  button("continue", game.done === 0 && !Object.keys(game.drafts).length ? "领取本关运单  →" : "继续搬运  →", 18, H - 122, 324, 52, () => game.open(level), true);
   button("catalog", "打开选关册", 18, H - 57, 324, 42, () => game.catalog());
 }
 function catalog() {

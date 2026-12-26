@@ -70,6 +70,14 @@ var require_levels = __commonJS({
         pads.push([x + integer(9) - 4, Math.min(191, Math.max(...nearest.map((p) => p[1])) + 27 + integer(9))]);
       }
       if (split) pads.push([159, base[2][1] + round((base[3][1] - base[2][1]) * 0.48)]);
+      // Protected reefs rotate between the bank and the middle channel.
+      const sites = pads.map((_, i) => i);
+      const closed = [];
+      const blocked = chapter < 1 ? 0 : chapter < 4 ? 1 : chapter < 7 ? 2 : 3;
+      for (let i = 0; i < blocked; i++) {
+        const j = (id * 11 + stage * (7 + i) + i * 29 + chapter) % sites.length;
+        closed.push(sites.splice(j, 1)[0]);
+      }
       const waveCount = id === 1 ? 2 : spec[2] + (chapter === 0 && stage > 8 ? 1 : 0);
       const types = spec[3] + 1, waves = [];
       for (let w = 0; w < waveCount; w++) {
@@ -92,6 +100,7 @@ var require_levels = __commonJS({
         stage,
         routes,
         pads,
+        closed,
         waves,
         budget: id === 1 ? 7 : 9 + Math.floor(chapter / 2) + stage % 4 + (chapter === 9 ? 4 : 0),
         grants: waves.slice(1).map((_, w) => (chapter >= 8 ? 4 : 5) + (stage + w) % 3),
@@ -144,6 +153,7 @@ var require_rules = __commonJS({
     var range = (t) => TOOLS[t.type].range + (t.rank - 1) * 8;
     function order(s, slot, type) {
       if (s.phase !== "prep" || !Number.isInteger(slot) || slot < 0 || slot >= s.towers.length) return false;
+      if (s.level.closed.includes(slot)) return false;
       const tower = s.towers[slot];
       if (type === "up") {
         if (!tower || tower.rank >= 3 || s.cash < upgradeCost(tower.rank)) return false;
@@ -240,6 +250,13 @@ var require_rules = __commonJS({
       const s = start(data.id);
       if (!Array.isArray(data.towers) || data.towers.length !== s.towers.length || !s.level.waves[data.wave]) return null;
       for (const key of Object.keys(s)) if (key !== "level" && key !== "paths" && key in data) s[key] = data[key];
+      // Older saves can contain equipment on a newly protected site. Return its full cost.
+      for (const slot of s.level.closed) {
+        const tower = s.towers[slot];
+        if (!tower) continue;
+        s.cash += TOOLS[tower.type].cost + (tower.rank > 1 ? 3 : 0) + (tower.rank > 2 ? 5 : 0);
+        s.towers[slot] = null;
+      }
       return s;
     }
     module.exports = { TICKS, order, upgradeCost, range, launch, step, start, pack, restore };
@@ -596,6 +613,11 @@ var require_screen = __commonJS({
           ring(...pos, tower ? range(tower) : TOOLS[model2.preview].range, "rgba(252,245,203,.17)", P.cream, 1);
         }
         level.pads.forEach(([x, y], i) => {
+          if (level.closed.includes(i)) {
+            ring(x, y, 14, "#346e6c", P.cream, 1);
+            g.coral(x, y + 10, 0.36, "#f4ac82");
+            return;
+          }
           const tower = s.towers[i], chosen = model2.slot === i;
           poly([[x - 17, y + 10], [x - 20, y + 3], [x - 14, y - 7], [x + 4, y - 12], [x + 17, y - 5], [x + 20, y + 4], [x + 13, y + 11]], "#c5c39d");
           ring(x, y, 12, tower ? TOOLS[tower.type].color : "#ecdfb7", chosen ? P.coral : P.deep, chosen ? 3 : 1.5);
@@ -649,7 +671,7 @@ var require_screen = __commonJS({
         }
         if (model2.slot < 0) {
           txt(s.wave ? "补给已抵达，准备下一汛" : "先选海图上的 ＋ 泊位", 17, 408, 20, P.ink, "bold");
-          txt("选择泊位后建造。点击已有装置可升级。", 17, 438, 14, P.muted);
+          txt(s.level.closed.length ? "珊瑚保护点禁建。点击现有装置可升级。" : "选择泊位后建造。点击已有装置可升级。", 17, 438, 14, P.muted);
           TOOLS.forEach((tool, i) => {
             const x = 18 + i * 109;
             g.icon(i, x + 9, 480, 0.93);
@@ -771,7 +793,6 @@ function readSave() {
   }
   return { done: [], active: null };
 }
-var portfolioReefLevel = Math.max(1, Math.min(150, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
 var model = {
   page: "home",
   chapter: 0,
@@ -780,15 +801,9 @@ var model = {
   speed: 1,
   save: readSave(),
   run: null,
-  portfolioLevel: portfolioReefLevel,
-  get resumeLevel() {
-    if (this.portfolioLevel) return this.portfolioLevel;
-    if (this.save.active) return this.save.active.id;
-    for (let n = 1; n <= 150; n++) if (!this.save.done.includes(n)) return n;
-    return 150;
-  }
+  get resumeLevel() { return tt.stage; }
 };
-model.save.active = null;
+if (model.save.active?.id !== tt.stage) model.save.active = null;
 function save() {
   const s = model.run;
   if (s && (s.phase === "prep" || s.phase === "flow")) model.save.active = rules.pack(s);
@@ -853,6 +868,7 @@ function log(event) {
   console.log("[REEF]", JSON.stringify({ event, ...brief() }));
 }
 function begin(id, saved) {
+  tt.startStage(id);
   model.run = saved || rules.start(id);
   model.chapter = model.run.level.chapter;
   model.slot = -1;
@@ -866,6 +882,7 @@ function phaseChanged() {
   const s = model.run;
   if (s.phase === "won" || s.phase === "lost") {
     model.page = "result";
+    tt.finishStage(s.phase === "won", s.level.id);
     if (s.phase === "won" && !model.save.done.includes(s.level.id)) model.save.done.push(s.level.id);
     model.save.active = null;
   }

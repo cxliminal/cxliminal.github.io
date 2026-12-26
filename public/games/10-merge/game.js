@@ -1,3 +1,4 @@
+import { merge as mergeStage } from "../stages/puzzles.js";
 // game.js
 (() => {
   const api = tt;
@@ -11,27 +12,7 @@
   const cellX = 36;
   const cellY = 232;
   const action = { x: 24, y: 646, w: 342, h: 52 };
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-  const moveLimit = Math.max(3, 5 - Math.floor(levelConfig.level / 32));
-  const goal = 4;
-  const puzzle = [
-    0,
-    3,
-    1,
-    1,
-    0,
-    1,
-    1,
-    2,
-    2,
-    0,
-    1,
-    0,
-    2,
-    0,
-    1,
-    0
-  ];
+  const { moveLimit, goal, puzzle } = mergeStage(tt.stage);
   const colors = {
     ink: "#f3f4ec",
     muted: "#abbdc0",
@@ -48,7 +29,8 @@
     ["#8de8d6", "#39ad9c", "#25847f", "#c4f6e9", "#092d31"],
     ["#f7d989", "#ce9a47", "#a77836", "#fff0bd", "#352714"],
     ["#ffb196", "#dc776d", "#a95150", "#ffdbbe", "#432725"],
-    ["#eef1ff", "#94a8f6", "#6276cb", "#ffffff", "#263662"]
+    ["#eef1ff", "#94a8f6", "#6276cb", "#ffffff", "#263662"],
+    ["#f6e9ff", "#d298ff", "#995adc", "#ffffff", "#432354"]
   ];
   const state = {
     phase: "ready",
@@ -66,6 +48,7 @@
   let drawQueued = false;
   let logSequence = 0;
   function beginRound() {
+    tt.startStage();
     state.phase = "playing";
     state.round += 1;
     state.moves = moveLimit;
@@ -118,6 +101,7 @@
       state.phase = "lost";
       state.reason = state.moves === 0 ? "moves" : "stuck";
     }
+    if (state.phase !== "playing") tt.finishStage(state.phase === "won");
   }
   function resize() {
     press = null;
@@ -220,7 +204,7 @@
     label(String(state.moves), 216, 157, 29, { color: stepColor, weight: 800 });
     label("/ " + moveLimit, 239, 160, 15, { color: colors.muted });
     for (let step = 0; step < moveLimit; step++) {
-      roundRect(216 + step * 27, 180, 22, 5, 2, step < state.moves ? stepColor : colors.rim);
+      roundRect(216 + step * 132 / moveLimit, 180, 132 / moveLimit - 3, 5, 2, step < state.moves ? stepColor : colors.rim);
     }
   }
   function cellPosition(index) {
@@ -270,7 +254,7 @@
     let tone = colors.ink;
     switch (state.phase) {
       case "ready":
-        title = "五步内合出 " + goal + " 阶晶体";
+        title = moveLimit + " 步内合出 " + goal + " 阶晶体";
         detail = "先点一块，再点上下左右相邻的同阶方块";
         button = "开始挑战";
         break;

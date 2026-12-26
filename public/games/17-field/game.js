@@ -1,3 +1,4 @@
+import { fieldStage } from "../stages/workshop.js";
 // game.js
 (() => {
   "use strict";
@@ -6,8 +7,7 @@
   const WIDTH = 390;
   const MAP_W = 352;
   const MAP_H = 430;
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-  const CHANCES = Math.max(1, 3 - Math.floor(levelConfig.level / 45));
+  const CHANCES = Math.max(1, 3 - Math.floor(tt.stage / 45));
   const paper = "#f5efdf";
   const dark = "#203c33";
   const muted = "#506255";
@@ -55,7 +55,8 @@
     { sky: "#ead5a4", hill: "#899d83", canopy: "#5e8262", trees: "#355b4c", water: "#7aab9a", deep: "#42756c", bank: "#94925c", grass: "#546d49", glint: "#e1deb0" },
     { sky: "#e8c794", hill: "#829365", canopy: "#52725a", trees: "#35534c", water: "#7d9a83", deep: "#3c6e63", bank: "#8f8653", grass: "#4c694b", glint: "#ddd3a5" }
   ];
-  let state = { phase: "intro", round: 1, route: routes[(levelConfig.level + (levelConfig.layout?.[3] || 0)) % routes.length], found: [], remaining: CHANCES, feedback: null };
+  const selectedRoute = fieldStage(tt.stage, routes);
+  let state = { phase: "intro", round: 1, route: selectedRoute, found: [], remaining: CHANCES, feedback: null };
   let viewport;
   let touchStart;
   function oval(x, y, rx, ry, fill, stroke, width = 1, rotation = 0) {
@@ -427,7 +428,7 @@
     ctx.restore();
   }
   function routeLabel() {
-    return `${state.route.name}  /  ${routes.indexOf(state.route) + 1} 站`;
+    return `${state.route.name}  /  ${tt.stage} 站`;
   }
   function drawMasthead() {
     label("林间观察簿", 19, 34, 33, dark, { weight: 700, serif: true });
@@ -438,8 +439,8 @@
     drawMasthead();
     drawMap();
     label("循线索寻找湿地里的生物", 20, 571, 21, dark, { weight: 700 });
-    label("点选画中的生物，完成 5 项观察。", 20, 602, 16, muted);
-    label("找错 3 次即结算，可换路线重来。", 20, 625, 16, muted);
+    label("点选画中的生物，完成 " + state.route.targets.length + " 项观察。", 20, 602, 16, muted);
+    label("找错 " + CHANCES + " 次即结算，可以重新观察。", 20, 625, 16, muted);
     button(START_BUTTON, "开始观察");
   }
   function drawPlay() {
@@ -482,8 +483,8 @@
         label(species[id].clue[0].replace(/[，。]$/, ""), 108, y + 49, 13, muted);
       }
     });
-    label(won ? "所有观察已记入本页图鉴。" : "机会用完了，可以到下一站继续观察。", 20, 592, 15, won ? leaf : rust);
-    button(BOOK_BUTTON, "换条路线再观察");
+    label(won ? "所有观察已记入本页图鉴。" : "机会用完了，再看看没找到的线索吧。", 20, 592, 15, won ? leaf : rust);
+    button(BOOK_BUTTON, "再观察一次");
   }
   function render() {
     ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
@@ -550,10 +551,11 @@
     return choice;
   }
   function begin(round) {
+    tt.startStage();
     state = {
       phase: "play",
       round,
-      route: routes[(round - 1) % routes.length],
+      route: selectedRoute,
       found: [],
       remaining: CHANCES,
       feedback: null
@@ -584,6 +586,7 @@
     if (state.found.length === state.route.targets.length) state.phase = "success";
     else if (state.remaining === 0) state.phase = "failure";
     else return;
+    tt.finishStage(state.phase === "success");
     log("settled", { recorded: state.found.slice() });
   }
   function applyTap(point) {

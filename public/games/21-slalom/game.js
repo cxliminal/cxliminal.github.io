@@ -42,7 +42,9 @@ var require_race = __commonJS({
       const ice = part.ice;
       const grip = ice ? 0.979 : 0.925;
       const thrust = ice ? 1.17 : 2.85;
-      run.vx = Math.max(-42, Math.min(42, grip * run.vx + thrust * run.edge + part.wind * 0.082));
+      // A gust builds and then fades before the next decision point.
+      const wind = part.wind * (part.gust ? 2 * Math.sin(Math.PI * run.frame / FRAMES2) : 1);
+      run.vx = Math.max(-42, Math.min(42, grip * run.vx + thrust * run.edge + wind * 0.082));
       run.x += run.vx * part.length / (FRAMES2 * 40);
       run.distance += part.length / FRAMES2;
       run.time += part.length / (ice ? 59 : 52) / FRAMES2 * (1 + 0.16 * Math.abs(run.edge) + 18e-4 * Math.abs(run.vx));
@@ -140,6 +142,7 @@ var require_courses = __commonJS({
             length,
             ice: iceGate && (chapter >= 6 || s === 0),
             wind: chapter >= 5 ? chapter >= 8 ? rnd(13) - 6 : (local % 2 ? -1 : 1) * (2 + local % 3) : 0,
+            gust: chapter >= 6 && (local + g + s) % 3 !== 0,
             end: course.length + length,
             gate: null
           };
@@ -456,7 +459,7 @@ var require_view = __commonJS({
         ski(project2(run.x, 0)[0], base, run.vx / 33, 1.13);
         c.restore();
         rect(12, 132, 116, 25, nowIce ? "#b3e2ef" : C.dark);
-        txt((nowIce ? "蓝冰面" : "压实雪") + (part.wind ? "  风" + (part.wind > 0 ? "向右" : "向左") : "  ·  无风"), 70, 145, 11, nowIce ? C.ink : C.paper, true, "center");
+        txt((nowIce ? "蓝冰面" : "压实雪") + (part.wind ? (part.gust ? "  阵风" : "  风") + (part.wind > 0 ? "向右" : "向左") : "  ·  无风"), 70, 145, 11, nowIce ? C.ink : C.paper, true, "center");
         const instruction = gatePart ? "第 " + (run.passed + 1) + " 门  ·  向" + (gatePart.gate.dir > 0 ? "右" : "左") + "切入" : "终点在前方  ·  冲线";
         txt(instruction, 18, 532, 20, C.ink, true);
         let extra = gatePart ? "距门 " + Math.max(0, Math.round(gatePart.end - run.distance)) + " 米" : "保持在雪道内";
@@ -538,8 +541,7 @@ function load() {
   return data;
 }
 var saved = load();
-var slalomPortfolioLevel = Math.min(150, Math.max(1, Number(globalThis.__PORTFOLIO_LEVEL || 1)));
-saved.current = slalomPortfolioLevel;
+saved.current = tt.stage;
 var m = {
   saved,
   course: getCourse(saved.current),
@@ -635,6 +637,7 @@ function clearInput() {
   pressedMenu = null;
 }
 function openCourse(id) {
+  tt.startStage(id);
   m.course = getCourse(id);
   m.chapter = m.course.chapter;
   saved.current = id;
@@ -643,6 +646,7 @@ function openCourse(id) {
   m.page = "brief";
 }
 function restart() {
+  tt.startStage(m.course.id);
   m.run = startRace();
   m.page = "race";
   m.playing = false;
@@ -653,6 +657,7 @@ function finish() {
   const r = m.run;
   clearInput();
   m.page = "result";
+  tt.finishStage(r.status === "won", m.course.id);
   if (r.status === "won") {
     const id = m.course.id, old = saved.best[id];
     if (!old || r.time < old.time || r.time === old.time && r.precision > old.precision)
@@ -700,6 +705,7 @@ function doAction(id) {
     m.playing = false;
     m.page = replayBack;
   } else if (id === "take") {
+    tt.startStage(m.course.id);
     if (replayEnd()) {
       const count = Math.max(0, m.run.inputs.length - 1);
       m.run = startRace();

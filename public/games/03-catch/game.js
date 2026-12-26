@@ -1,3 +1,4 @@
+import { catchStage } from "../stages/arcade.js";
 // game.js
 (function() {
   "use strict";
@@ -6,12 +7,8 @@
   const ctx = canvas.getContext("2d");
   const WIDTH = 390;
   const MIN_HEIGHT = 650;
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [], intensity: 1 };
-  const ROUND_MS = Math.max(9e3, Math.round(16e3 * (1 - Math.min(0.35, levelConfig.level / 420))));
-  const FALL_MS = 1870;
-  const GOAL = 600 + Math.floor(levelConfig.level / 6) * 20;
+  const { roundMs: ROUND_MS, fallMs: FALL_MS, goal: GOAL, half: PADDLE_HALF, pattern } = catchStage(tt.stage);
   const BALL_RADIUS = 16;
-  const PADDLE_HALF = 39;
   const LANES = [62, 128, 195, 262, 328];
   const FIELD_TOP = 204;
   const palette = {
@@ -27,26 +24,6 @@
     pink: "#ff87ae",
     ink: "#311b22"
   };
-  const basePattern = [
-    { at: 2250, lane: 2 },
-    { at: 3900, lane: 0 },
-    { at: 4880, lane: 0, hazard: true },
-    { at: 5680, lane: 4 },
-    { at: 6500, lane: 4, hazard: true },
-    { at: 7420, lane: 1 },
-    { at: 8940, lane: 3 },
-    { at: 9210, lane: 1, hazard: true },
-    { at: 10650, lane: 2 },
-    { at: 12650, lane: 4 },
-    { at: 13600, lane: 4, hazard: true },
-    { at: 14880, lane: 0 }
-  ];
-  const pattern = basePattern.map((ball, index) => ({
-    ...ball,
-    at: Math.round(ball.at * (ROUND_MS / 16e3) + ((levelConfig.layout?.[index % (levelConfig.layout?.length || 1)] || 0) * 8)),
-    lane: (ball.lane + ((levelConfig.layout?.[(index + 2) % (levelConfig.layout?.length || 1)] || 0) % 3)) % LANES.length,
-    hazard: Boolean(ball.hazard) || levelConfig.level >= 35 && index % Math.max(2, 7 - Math.floor(levelConfig.level / 30)) === 0,
-  }));
   let view;
   let visible = true;
   let frameQueued = false;
@@ -89,9 +66,10 @@
     requestDraw();
   }
   function laneX(ball) {
-    return LANES[round % 2 === 0 ? LANES.length - 1 - ball.lane : ball.lane];
+    return LANES[ball.lane];
   }
   function startRound() {
+    tt.startStage();
     stage = "playing";
     round += 1;
     result = null;
@@ -131,6 +109,7 @@
     if (elapsed === ROUND_MS) {
       stage = "result";
       result = score >= GOAL ? "won" : "lost";
+      tt.finishStage(result === "won");
       finger = null;
       logState("result");
     }

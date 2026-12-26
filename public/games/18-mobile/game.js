@@ -1,3 +1,4 @@
+import { mobileStages } from "../stages/workshop.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -13,12 +14,7 @@ var require_rules = __commonJS({
     "use strict";
     var ARMS2 = [-3, -2, -1, 1, 2, 3];
     var CHARM_NAMES2 = { moon: "月牙", drop: "雨滴", shell: "扇贝", bell: "铜铃" };
-    var ORDERS2 = [
-      { name: "潮汐小径", weights: { moon: 4, drop: 2, shell: 1 }, closed: [] },
-      { name: "风过堤岸", weights: { moon: 3, drop: 2, bell: 2 }, closed: [3] },
-      { name: "海沫晨光", weights: { moon: 4, drop: 3, shell: 1, bell: 2 }, closed: [-3] },
-      { name: "暮色归帆", weights: { moon: 5, drop: 3, shell: 1, bell: 2 }, closed: [-1, 2] }
-    ];
+    var ORDERS2 = [];
     function createRound2(index) {
       const order = ORDERS2[index];
       return {
@@ -83,18 +79,7 @@ var require_rules = __commonJS({
 
 // game.js
 var { ARMS, CHARM_NAMES, ORDERS, createRound, armLabel, measure, select, useHook, evaluate } = require_rules();
-var mobileLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-var baseMobileOrders = ORDERS.slice();
-for (var mobileIndex = ORDERS.length; mobileIndex < 120; mobileIndex += 1) {
-  var mobileSeed = mobileLevel.layout?.[mobileIndex % (mobileLevel.layout?.length || 1)] || mobileIndex;
-  var weights = {
-    moon: 2 + ((mobileIndex + mobileSeed) % 5),
-    drop: 1 + ((mobileIndex * 2 + mobileSeed) % 5),
-    shell: 1 + ((mobileIndex * 3 + mobileSeed) % 4),
-  };
-  if (mobileIndex % 3 !== 0) weights.bell = 1 + ((mobileIndex + 2) % 5);
-  ORDERS.push({ name: `独立风铃 ${String(mobileIndex + 1).padStart(3, "0")}`, weights, closed: [ARMS[(mobileIndex + mobileSeed) % ARMS.length], mobileIndex % 4 === 0 ? ARMS[(mobileIndex + 3) % ARMS.length] : 99].filter((arm) => arm !== 99) });
-}
+ORDERS.push(...mobileStages());
 var api = tt;
 var canvas = api.createCanvas();
 var ctx = canvas.getContext("2d");
@@ -139,6 +124,7 @@ function progress() {
   return { round: roundNumber, order: round.order.name, ...measure(round), placements: { ...round.placements } };
 }
 function startRound(index) {
+  tt.startStage(index + 1);
   round = createRound(index);
   roundNumber++;
   won = false;
@@ -302,11 +288,7 @@ function drawHeader(count, total) {
   label("风铃平衡师", 21, 28, 34, palette.text, "left", 700, "serif");
   star(207, 22, 6, palette.brass);
   star(219, 13, 3, "#8eb9b3");
-  const tabX = 288;
-  for (let i = 0; i < ORDERS.length; i++) {
-    const active = i === round.index;
-    panel(tabX + 21 * i, 23, active ? 15 : 12, 5, 2, active ? palette.brass : "#455866");
-  }
+  label("第 " + (round.index + 1) + " 关", 366, 28, 15, palette.brass, "right", 700);
   panel(18, 58, 354, 81, 17, "#192b3b", "#3a4f5a");
   panel(31, 74, 4, 17, 2, palette.brass);
   label(round.order.name, 43, 82, 20, palette.text, "left", 700);
@@ -505,6 +487,7 @@ function applyTouch(hit) {
   } else if (hit.action === "submit") {
     const result = evaluate(round);
     won = result === "balanced";
+    if (won) tt.finishStage(true);
     difficultyMessage = !won;
     const { left, right } = measure(round);
     const lower = left > right ? "左" : "右";
@@ -551,4 +534,4 @@ if (typeof api.onHide === "function") api.onHide(() => {
 });
 report("boot", { phase: "loading" });
 resize();
-startRound(Math.min(ORDERS.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || mobileLevel.level || 1) - 1)));
+startRound(tt.stage - 1);

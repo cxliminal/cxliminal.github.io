@@ -1,3 +1,4 @@
+import { shells as shellStage } from "../stages/workshop.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -10,25 +11,13 @@ var __commonJS = (cb, mod) => function __require() {
 // round.js
 var require_round = __commonJS({
   "round.js"(exports, module) {
-    var alphabet = "ABCDEFGHI";
-    var examples = [
-      { count: 6, order: "EACFDB" },
-      { count: 8, order: "GEAHFCBD" },
-      { count: 9, order: "CDHGBEAFI" }
-    ];
-    function roundAt(index, previousHeavy) {
-      const base = examples[index % examples.length];
-      const count = Math.min(9, base.count + Math.floor(index / examples.length) % 2);
-      const order = base.order.slice((index * 2) % base.order.length) + base.order.slice(0, (index * 2) % base.order.length);
-      const turn = Math.floor(index / examples.length) % order.length;
-      return {
-        shells: alphabet.slice(0, count).split(""),
-        heavy: order[turn] === previousHeavy ? order[(turn + 1) % order.length] : order[turn]
-      };
-    }
+    function roundAt(index) { return shellStage(index + 1); }
     var Round2 = class {
-      constructor(index, previousHeavy) {
-        const { shells, heavy } = roundAt(index, previousHeavy);
+      constructor(index) {
+        const { shells, heavy, light, firstLoad, calibration } = roundAt(index);
+        this.calibration = calibration;
+        this.light = light;
+        this.firstLoad = firstLoad;
         this.index = index;
         this.shells = shells;
         this.heavy = heavy;
@@ -43,8 +32,13 @@ var require_round = __commonJS({
       get remaining() {
         return this.limit - this.history.length;
       }
+      get calibrated() {
+        if (this.history.length) return true;
+        return Object.entries(this.calibration).every(([side, id]) => (this.panOf(id) || "outside") === side);
+      }
       get canWeigh() {
-        return this.phase === "placing" && !this.guessing && this.remaining > 0 && this.pans.left.length > 0 && this.pans.left.length === this.pans.right.length;
+        return this.phase === "placing" && !this.guessing && this.remaining > 0 && this.pans.left.length > 0 && this.pans.left.length === this.pans.right.length &&
+          this.calibrated && (!this.firstLoad || this.history.length > 0 || this.pans.left.length === this.firstLoad);
       }
       get result() {
         return this.phase === "weighed" ? this.history[this.history.length - 1] : null;
@@ -75,7 +69,8 @@ var require_round = __commonJS({
       weigh() {
         if (!this.canWeigh) return null;
         const { left, right } = this.pans;
-        const heavier = this.panOf(this.heavy) || "balanced";
+        const side = this.panOf(this.heavy);
+        const heavier = !side ? "balanced" : !this.light ? side : side === "left" ? "right" : "left";
         const record = { left: left.slice().sort(), right: right.slice().sort(), heavier };
         this.history.push(record);
         this.phase = "weighed";
@@ -329,13 +324,14 @@ var width = 390;
 var height = 704;
 var places = ["潮间带", "礁石湾", "外海滩"];
 var outcomes = {
-  balanced: { title: "两盘平衡", detail: "偏重的贝壳在盘外。" },
-  left: { title: "左盘偏重", detail: "偏重的贝壳在左盘。" },
-  right: { title: "右盘偏重", detail: "偏重的贝壳在右盘。" }
+  balanced: { title: "两盘平衡" },
+  left: { title: "左盘偏重" },
+  right: { title: "右盘偏重" }
 };
 var viewport = null;
 var hotspots = [];
-var shellLevel = globalThis.__PORTFOLIO_LEVEL || 1;
+var shellLevel = tt.stage;
+var trait = shellStage(shellLevel).light ? "偏轻" : "偏重";
 var round = null;
 var notice = "";
 var press = null;
@@ -398,8 +394,8 @@ function masthead(section) {
 }
 function intro() {
   masthead("海岸调查站");
-  label("哪枚贝壳更重？", 22, 70, 36, colors.ink, { weight: 800, serif: true });
-  label("相同的外壳里，只有一枚藏着分量。", 24, 107, 15, colors.muted);
+  label("哪枚贝壳" + trait + "？", 22, 70, 36, colors.ink, { weight: 800, serif: true });
+  label("相同的外壳里，只有一枚重量不同。", 24, 107, 15, colors.muted);
   harbor(22, 130, 346, 334);
   line(43, 175, 97, 175, "#89aaa1");
   line(43, 180, 75, 180, "#89aaa1");
@@ -407,7 +403,7 @@ function intro() {
   const instructions = [
     ["装盘", "点左盘或右盘，再点贝壳放入。"],
     ["称量", "两盘放同样多，每局最多称两次。"],
-    ["指认", "根据平衡或倾斜，找出偏重的一枚。"]
+    ["指认", "根据平衡或倾斜，找出" + trait + "的一枚。"]
   ];
   instructions.forEach(([title, detail], i) => {
     const y = 494 + i * 45;
@@ -417,10 +413,11 @@ function intro() {
     label(detail, 104, y, 14, colors.muted, { maxWidth: 260 });
     line(24, y + 22, 366, y + 22, colors.edge);
   });
-  button("开始第一局", 22, 645, 346, 51, startRound);
+  button("开始称量", 22, 645, 346, 51, startRound);
 }
 function startRound() {
-  round = round ? new Round(round.index + 1, round.heavy) : new Round(shellLevel - 1);
+  round = new Round(shellLevel - 1);
+  tt.startStage(shellLevel);
   notice = "";
   log("round_started", { location: places[round.index % places.length], shells: round.shells.length, remaining: round.remaining });
   draw();
@@ -466,7 +463,11 @@ function statusLine() {
   const result = round.result;
   if (round.guessing) return ["点选你认定的贝壳，再确认。", colors.sea];
   if (notice) return [notice, colors.clay];
-  if (result) return [outcomes[result.heavier].title + " · " + outcomes[result.heavier].detail, colors.sea];
+  if (result) {
+    const location = result.heavier === "balanced" ? "盘外"
+      : (result.heavier === "left") === round.light ? "右盘" : "左盘";
+    return [outcomes[result.heavier].title + " · " + trait + "的贝壳在" + location + "。", colors.sea];
+  }
   if (!round.history.length && round.index === 0 && !round.pans.left.length && !round.pans.right.length) {
     return ["首局提示 · 可先两枚对两枚，留两枚在盘外。", colors.muted];
   }
@@ -475,7 +476,7 @@ function statusLine() {
 }
 function tray() {
   rect(22, 377, 346, 180, 16, colors.panel, colors.edge);
-  label(round.guessing ? "选出偏重的贝壳" : "待检贝壳", 39, 398, 15, colors.ink, { weight: 800 });
+  label(round.guessing ? "选出" + trait + "的贝壳" : "待检贝壳", 39, 398, 15, colors.ink, { weight: 800 });
   label(round.shells.length + " 枚", 351, 398, 13, colors.muted, { align: "right" });
   const rows = round.shells.length > 6 ? 3 : 2;
   const step = rows === 3 ? 43 : 62;
@@ -528,7 +529,7 @@ function weigh() {
     notice = "";
     log("weighed", { ...record, remaining: round.remaining });
   } else {
-    notice = "两盘各放同样多的贝壳，才能称量。";
+    notice = !round.calibrated ? "先按上方的首称要求摆放贝壳。" : round.firstLoad && !round.history.length ? "第一轮请每盘各放 3 枚。" : "两盘各放同样多的贝壳，才能称量。";
     log("weigh_rejected", { left: round.pans.left, right: round.pans.right, remaining: round.remaining });
   }
 }
@@ -537,7 +538,7 @@ function beginGuess() {
     notice = "";
     log("guess_opened", { remaining: round.remaining });
   } else {
-    notice = "先称一次，再指认偏重的贝壳。";
+    notice = "先称一次，再指认" + trait + "的贝壳。";
   }
 }
 function nextWeighing() {
@@ -549,6 +550,7 @@ function nextWeighing() {
 function confirmGuess() {
   const phase = round.confirm();
   if (!phase) return;
+  tt.finishStage(phase === "won");
   log("settled", { outcome: phase, guess: round.guess, heavy: round.heavy, used: round.history.length });
 }
 function controls() {
@@ -560,7 +562,7 @@ function controls() {
     return;
   }
   if (!round.remaining) {
-    button("指认偏重贝壳", 22, 645, 346, 51, beginGuess);
+    button("指认" + trait + "贝壳", 22, 645, 346, 51, beginGuess);
     return;
   }
   if (round.phase === "weighed") button("清盘，再称一次", 22, 645, 202, 51, nextWeighing);
@@ -569,8 +571,10 @@ function controls() {
 }
 function play() {
   masthead("第 " + (round.index + 1) + " 局  /  " + places[round.index % places.length]);
-  label("找出偏重的一枚", 22, 66, 29, colors.ink, { serif: true, weight: 800 });
-  label("两盘同样多，天平才能比较分量。", 24, 97, 14, colors.muted);
+  label("找出" + trait + "的一枚", 22, 66, 29, colors.ink, { serif: true, weight: 800 });
+  const rules = Object.entries(round.calibration).map(([key,id]) => id + {left:"放左",right:"放右",outside:"留外"}[key]);
+  if (round.firstLoad) rules.push("各 3 枚");
+  label(!round.history.length && rules.length ? "首称 · " + rules.join("，") : "两盘同样多，天平才能比较分量。", 24, 97, 14, colors.muted);
   scalePanel();
   const [status, ink] = statusLine();
   label(status, 24, 360, 13, ink, { weight: 700, maxWidth: 342 });
@@ -583,7 +587,7 @@ function settlement() {
   const tint = won ? colors.sea : colors.clay;
   masthead("第 " + (round.index + 1) + " 局  /  检验结果");
   label(won ? "找到了！" : "这次看走眼了", 22, 75, 36, colors.ink, { serif: true, weight: 800 });
-  label(won ? "你的指认与天平记录吻合。" : "看一眼真正偏重的那枚，再来一局。", 24, 108, 15, colors.muted);
+  label(won ? "你的指认与天平记录吻合。" : "看一眼真正" + trait + "的那枚，再来一局。", 24, 108, 15, colors.muted);
   rect(22, 138, 346, 386, 19, colors.panel, colors.edge);
   rect(31, 147, 328, 368, 14, null, colors.edge);
   circle(195, 286, 105, won ? "#e3ece0" : "#f2e2ce");
@@ -604,7 +608,7 @@ function settlement() {
   shell(195, 283, 130);
   circle(195, 384, 24, tint, colors.panel);
   label(round.heavy, 195, 385, 24, "#fff0cd", { align: "center", serif: true, weight: 800 });
-  label("实际偏重  " + round.heavy + " 号贝壳", 195, 435, 20, tint, { align: "center", weight: 800 });
+  label("实际" + trait + "  " + round.heavy + " 号贝壳", 195, 435, 20, tint, { align: "center", weight: 800 });
   label("你的选择  " + round.guess + " 号  ·  用了 " + round.history.length + " 次称量", 195, 471, 15, colors.muted, { align: "center" });
   history();
   button("再来一局", 22, 645, 346, 51, startRound);

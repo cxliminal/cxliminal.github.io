@@ -1,3 +1,4 @@
+import { circuit } from "../stages/puzzles.js";
 // game.js
 (function() {
   "use strict";
@@ -10,8 +11,7 @@
   const CELL = 64;
   const BOARD_X = 35;
   const BOARD_Y = 258;
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-  const MAX_MOVES = Math.max(8, 18 - Math.floor(levelConfig.level / 12));
+  const { solved: SOLVED, scramble, moveLimit: MAX_MOVES } = circuit(tt.stage);
   const RESTART = { x: 62, y: 442, width: 266, height: 52 };
   const N = 1;
   const E = 2;
@@ -28,37 +28,6 @@
     { index: 0, name: "串串", color: "#ff8d98", dark: "#5e343e", symbol: "skewer" },
     { index: 2, name: "煎饼", color: "#ffd078", dark: "#624c34", symbol: "pancake" },
     { index: 4, name: "果茶", color: "#78edce", dark: "#2f564d", symbol: "tea" }
-  ];
-  const SOLVED = [
-    N | S,
-    0,
-    N | S,
-    0,
-    N | S,
-    N | E,
-    E | W,
-    N | S | W,
-    0,
-    N | S,
-    0,
-    0,
-    N | S,
-    0,
-    N | S,
-    0,
-    E | S,
-    N | E | W,
-    E | W,
-    N | W,
-    0,
-    N | E,
-    S | W,
-    0,
-    0
-  ];
-  const SCRAMBLES = [
-    [1, 0, 1, 0, 0, 1, 0, 2, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0],
-    [0, 0, 0, 0, 1, 2, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 1, 0, 0, 1, 0, 0, 0]
   ];
   const COLOR = {
     text: "#fcf3df",
@@ -108,7 +77,7 @@
     state.litSigns = SIGNS.filter(({ index }) => state.powered.has(index) && state.tiles[index] & N);
   }
   function startRound(round) {
-    const scramble = SCRAMBLES[(round - 1 + levelConfig.level + (levelConfig.layout?.[0] || 0)) % SCRAMBLES.length];
+    tt.startStage();
     state = {
       phase: "playing",
       round,
@@ -128,6 +97,7 @@
     updatePower();
     if (state.litSigns.length === SIGNS.length) state.phase = "won";
     else if (state.moves === MAX_MOVES) state.phase = "lost";
+    if (state.phase !== "playing") tt.finishStage(state.phase === "won");
     animation = { index, start: now, angle: priorAngle - Math.PI / 2 };
     requestDraw();
     reportState("turn", index);

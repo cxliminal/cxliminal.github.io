@@ -1,3 +1,4 @@
+import { water, shareLeft } from "../stages/puzzles.js";
 // game.js
 (() => {
   "use strict";
@@ -6,9 +7,7 @@
   const ctx = canvas.getContext("2d");
   const W = 390;
   const H = 716;
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-  const SUPPLY = 12;
-  const REQUIRED = 9;
+  const { supply: SUPPLY, target, initial, limit, ratios, reserve } = water(tt.stage);
   const MODES = ["left", "right", "split"];
   const MODE_NAMES = { left: "左流", right: "右流", split: "双流" };
   const PHASE_TIME = [0, 360, 880, 1440, 1650, 2150];
@@ -25,7 +24,7 @@
     { id: "lotus", name: "荷池", x: 239 },
     { id: "sand", name: "沙池", x: 327 }
   ];
-  const targets = ["jade", "lotus", "reed", "sand"];
+  gates.forEach((gate, i) => { gate.initial = initial[i]; });
   const reaches = [
     { from: "source", to: "gate1", tier: 0, points: [[195, 229], [195, 282]] },
     { from: "gate1", to: "gate2", tier: 1, side: "left", points: [[195, 282], [195, 302], [181, 320], [119, 320], [104, 336], [104, 360]] },
@@ -61,27 +60,24 @@
     for (const item of items) result[item.id] = value(item);
     return result;
   }
-  function newRound(round, targetIndex) {
+  function newRound(round) {
     return {
       phase: "planning",
       round,
-      targetIndex,
+      turns: 0,
       time: 0,
       lastGate: null,
       flow: [],
       modes: keyed(gates, (gate) => gate.initial),
-      received: keyed(pools, () => 0)
+      received: { ...reserve }
     };
   }
-  let state = newRound(1, (levelConfig.level + (levelConfig.layout?.[2] || 0)) % targets.length);
+  let state = newRound(1);
   let viewport;
   let press = null;
   let queued = false;
   let flowStarted = 0;
   let reaction = null;
-  function targetPool() {
-    return pools.find((pool) => pool.id === targets[state.targetIndex]);
-  }
   function routeWater(modes) {
     const at = { source: SUPPLY };
     return reaches.map((reach) => {
@@ -90,7 +86,7 @@
       let amount = incoming;
       if (reach.side) {
         if (mode === "split") {
-          const left = Math.ceil(incoming / 2);
+          const left = shareLeft(incoming, ratios[Number(reach.from.slice(-1)) - 1]);
           amount = reach.side === "left" ? left : incoming - left;
         } else if (mode !== reach.side) {
           amount = 0;
@@ -106,29 +102,32 @@
       const reachIndex = reaches.findIndex((reach) => reach.to === pool.id);
       const arrival = PHASE_TIME[reaches[reachIndex].tier + 1];
       const fill = Math.max(0, Math.min(1, (time - arrival) / 170));
-      state.received[pool.id] = Math.floor(state.flow[reachIndex] * fill);
+      state.received[pool.id] = reserve[pool.id] + Math.floor(state.flow[reachIndex] * fill);
     }
     if (state.time === FINISH_TIME) {
-      state.phase = state.received[targetPool().id] >= REQUIRED ? "won" : "lost";
+      state.phase = pools.every(p => state.received[p.id] === target[p.id]) ? "won" : "lost";
+      tt.finishStage(state.phase === "won");
       reportState("settled");
     }
   }
   function turnGate(id) {
+    state.turns++;
     state.modes[id] = MODES[(MODES.indexOf(state.modes[id]) + 1) % MODES.length];
     state.lastGate = id;
     reaction = { id, until: Date.now() + 300 };
   }
   function activate(id) {
+    tt.startStage();
     if (state.phase === "won" || state.phase === "lost") {
-      const targetIndex = (state.targetIndex + (state.phase === "won" ? 1 : 0)) % targets.length;
-      state = newRound(state.round + 1, targetIndex);
+      state = newRound(state.round + 1);
+      tt.startStage();
       reportState("replay");
     } else if (id === "main") {
       state.flow = routeWater(state.modes);
       state.phase = "flowing";
       flowStarted = Date.now();
       reportState("release");
-    } else {
+    } else if (state.turns < limit) {
       turnGate(id);
       reportState(id);
     }
@@ -197,18 +196,16 @@
     ctx.bezierCurveTo(x + size * 0.95, y, x + size * 0.45, y - size * 0.25, x, y - size);
     ctx.fill();
   }
-  function drawHeader(pool) {
-    const score = state.received[pool.id];
+  function drawHeader() {
     write("第 " + String(state.round).padStart(2, "0") + " 局", 19, 12, 14, colors.muted, 700);
-    write("水源 12 份", 371, 12, 14, colors.muted, 700, "right");
+    write("水源 " + SUPPLY + " 份", 371, 12, 14, colors.muted, 700, "right");
     write("分水引流", 17, 50, 40, colors.ink, 800);
-    write("点闸门调整方向，再开闸试水", 19, 88, 18);
+    write(Object.values(reserve).some(Boolean) ? "已满的池子要绕开，双流余数归左" : "双流按闸旁比例分水，余数归左侧", 19, 88, 17);
     rect(18, 111, 354, 54, 16, "#d4e5cb");
     circle(46, 138, 15, "#286b57");
     drop(46, 137, 8, "#c5f1d9");
-    write("目标 · " + pool.name, 69, 138, 18, "#235541", 750);
-    write("至少 " + REQUIRED + " 份", 252, 139, 14, colors.muted, 700, "right");
-    write(score + " / " + SUPPLY, 354, 138, 26, colors.ink, 800, "right");
+    write("各池目标", 69, 138, 17, "#235541", 750);
+    write("剩余 " + (limit - state.turns) + " 次调闸", 348, 138, 19, colors.ink, 800, "right");
   }
   function drawTerrain() {
     rect(18, 182, 354, 403, 22, "#c8d2bd");
@@ -257,13 +254,13 @@
     rect(x, 500, 76, 64, 13, isTarget ? "#d9f299" : "#546e62");
     rect(x + 2, 502, 72, 60, 11, isTarget ? "#365b41" : "#274943");
     if (count) {
-      const rise = 56 * count / SUPPLY;
+      const rise = 56 * count / (SUPPLY + reserve[pool.id]);
       rect(x + 4, 560 - rise, 68, rise, 8, "#358979");
       const rippleY = 560 - rise + 3;
       stroke([[x + 12, rippleY], [x + 27, rippleY], [x + 31, rippleY + 2], [x + 46, rippleY + 2], [x + 52, rippleY], [x + 64, rippleY]], "#7ed6b9", 1.2);
     }
     write(pool.name, pool.x, 518, 15, isTarget ? "#f0ffbd" : "#e2e9da", 750, "center");
-    write(String(count), pool.x, 543, 25, "#ffffff", 800, "center");
+    write(count + "/" + target[pool.id], pool.x, 543, 19, "#ffffff", 800, "center");
   }
   function drawArrow(x, y, side, active) {
     const offset = side === "left" ? -1 : 1;
@@ -289,8 +286,11 @@
     write(String(index + 1), x, y - 5, 17, "#fbf4dc", 800, "center");
     drawArrow(x, y + 5, "left", mode !== "right");
     drawArrow(x, y + 5, "right", mode !== "left");
+    const labelX = x + (index === 1 ? -48 : 48);
+    rect(labelX - 18, y - 11, 36, 22, 6, "#153431");
+    write(ratios[index].join("∶"), labelX, y, 13, "#ffedbc", 750, "center");
   }
-  function drawBoard(pool, now) {
+  function drawBoard(now) {
     drawTerrain();
     for (const reach of reaches) stroke(reach.points, colors.edge, 18);
     for (const reach of reaches) stroke(reach.points, colors.channel, 12);
@@ -299,25 +299,25 @@
     circle(195, 225, 18, "#275b51");
     drop(195, 224, 11, colors.water);
     write("水源", 225, 225, 13, "#c4dcc8");
-    for (const item of pools) drawPool(item, item === pool);
+    for (const item of pools) drawPool(item, target[item.id] > 0);
     gates.forEach((gate, index) => drawGate(gate, index, now));
   }
-  function drawFooter(pool) {
-    const { phase, lastGate, received } = state;
+  function drawFooter() {
+    const { phase, lastGate } = state;
     const complete = phase === "won" || phase === "lost";
     const flow = phase === "flowing";
     let label = "开闸试水";
     if (complete) {
       const won = phase === "won";
-      write(won ? "引流成功" : "水量不足", 20, 603, 25, won ? colors.ink : "#795019", 800);
-      write(pool.name + "收到 " + received[pool.id] + " 份，目标至少 " + REQUIRED + " 份", 21, 630, 16, colors.muted);
+      write(won ? "引流成功" : "各池水量未对齐", 20, 603, 25, won ? colors.ink : "#795019", 800);
+      write(won ? "水源按计划全部送达。" : "对照池边的实收量和目标量，再试一次。", 21, 630, 16, colors.muted);
       label = "再来一局";
     } else if (flow) {
       write("水流正在通过支渠", 195, 616, 17, colors.ink, 700, "center");
       label = "放水中";
     } else {
       const selected = gates.find((gate) => gate.id === lastGate);
-      const hint = selected ? selected.name + "已切换为" + MODE_NAMES[state.modes[selected.id]] : "闸门可切换左流、右流、双流";
+      const hint = state.turns >= limit ? "调整次数已用完，开闸查看结果" : selected ? selected.name + "已切换为" + MODE_NAMES[state.modes[selected.id]] : "闸门可切换左流、右流、双流";
       write(hint, 195, 616, 17, colors.muted, 700, "center");
     }
     const { x, y, w, h } = mainButton;
@@ -333,10 +333,9 @@
     ctx.fillStyle = colors.paper;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(scale * ratio, 0, 0, scale * ratio, x * ratio, y * ratio);
-    const pool = targetPool();
-    drawHeader(pool);
-    drawBoard(pool, now);
-    drawFooter(pool);
+    drawHeader();
+    drawBoard(now);
+    drawFooter();
   }
   function frame() {
     queued = false;
@@ -388,7 +387,6 @@
     requestDraw();
   }
   function probe() {
-    const pool = targetPool();
     const { x, y, scale, width, height } = viewport;
     const pointAt = (logicalX, logicalY) => ({
       x: Math.round(x + logicalX * scale),
@@ -399,8 +397,8 @@
     return {
       phase: state.phase,
       round: state.round,
-      score: state.received[pool.id],
-      progress: { target: pool.name, targetId: pool.id, required: REQUIRED, supply: SUPPLY },
+      score: pools.filter(p => state.received[p.id] === target[p.id]).length,
+      progress: { target, limit, turns: state.turns, supply: SUPPLY },
       pools: { ...state.received },
       gates: { ...state.modes },
       viewport: { width, height, x, y, scale },

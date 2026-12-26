@@ -113,10 +113,10 @@ export function createCampaignSave(levels, storage = browserStorage()) {
     }
   }
 
-  function getClearedCount() {
-    let count = 0;
-    while (count < levels.length && read(completionKeys[count]) === '1') count += 1;
-    return count;
+  function clearedLevels() {
+    const cleared = new Set();
+    completionKeys.forEach((key,index) => { if (read(key) === '1') cleared.add(index); });
+    return cleared;
   }
 
   return {
@@ -141,12 +141,10 @@ export function createCampaignSave(levels, storage = browserStorage()) {
     saveActiveLevel(index) {
       if (validIndex(index)) write(ACTIVE_KEY, String(index));
     },
-    getClearedCount,
+    clearedLevels,
     markCleared(index) {
-      const count = getClearedCount();
-      if (!validIndex(index) || index !== count) return count;
-      write(completionKeys[index], '1');
-      return getClearedCount();
+      if (validIndex(index)) write(completionKeys[index], '1');
+      return clearedLevels();
     },
     isCompletionKey(key) {
       return typeof key === 'string' && completionKeySet.has(key);

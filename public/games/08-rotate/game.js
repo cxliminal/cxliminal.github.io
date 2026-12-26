@@ -1,3 +1,4 @@
+import { rotate as rotateStage } from "../stages/puzzles.js";
 // game.js
 (() => {
   "use strict";
@@ -8,13 +9,8 @@
   const HEIGHT = 642;
   const ART_SIZE = 360;
   const ROWS = 3;
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-  const MOVE_LIMIT = Math.max(10, 25 - Math.floor(levelConfig.level / 8));
-  const START_ANGLES = [
-    [0, 3, 1, 2, 3, 0, 1, 3, 2],
-    [2, 0, 3, 1, 1, 2, 0, 3, 1],
-    [3, 1, 0, 1, 2, 3, 2, 0, 1]
-  ];
+  const { moveLimit: MOVE_LIMIT, angles: initialAngles, links } = rotateStage(tt.stage);
+  const coupled = links.some(index => index >= 0);
   const BOARD = { x: 24, y: 220, size: 342, gap: 5 };
   const TILE_SIZE = (BOARD.size - BOARD.gap * (ROWS - 1)) / ROWS;
   const START = { x: 24, y: 552, w: 342, h: 61 };
@@ -28,7 +24,7 @@
     panel: "#192f37",
     edge: "#3c555a"
   };
-  const tiles = START_ANGLES[0].map((_, index) => ({
+  const tiles = initialAngles.map((_, index) => ({
     x: BOARD.x + index % ROWS * (TILE_SIZE + BOARD.gap),
     y: BOARD.y + Math.floor(index / ROWS) * (TILE_SIZE + BOARD.gap),
     w: TILE_SIZE,
@@ -57,16 +53,19 @@
     console.info("[rotate-state] " + JSON.stringify({ event, tile, ...getState() }));
   }
   function startRound() {
-    angles = START_ANGLES[(round + levelConfig.level + (levelConfig.layout?.[1] || 0)) % START_ANGLES.length].slice();
+    tt.startStage();
+    angles = initialAngles.slice();
     round += 1;
     moves = 0;
     phase = "playing";
   }
   function rotateTile(index) {
     angles[index] = (angles[index] + 1) % 4;
+    if (links[index] >= 0) angles[links[index]] = (angles[links[index]] + 1) % 4;
     moves += 1;
     if (correctTiles() === tiles.length) phase = "won";
     else if (moves === MOVE_LIMIT) phase = "lost";
+    if (phase !== "playing") tt.finishStage(phase === "won");
   }
   function roundedPath(x, y, w, h, r) {
     ctx.beginPath();
@@ -298,7 +297,7 @@
   }
   function drawHome() {
     label("旋转拼图", 24, 44, 43, COLOR.cream, 800);
-    label("点一下转 90°，在 25 步内复原图案", 26, 84, 17, COLOR.soft, 600);
+    label("点一下转 90°，在 " + MOVE_LIMIT + " 步内复原图案", 26, 84, 17, COLOR.soft, 600);
     box(24, 114, 342, 411, 16, "#f3e7cb");
     artworkAt(34, 124, 322);
     label("月湾灯塔", 40, 484, 27, "#203940", 800);
@@ -337,6 +336,10 @@
     ctx.translate(-(index % ROWS + 0.5) * sourceSize, -(Math.floor(index / ROWS) + 0.5) * sourceSize);
     drawArtwork();
     ctx.restore();
+    if (links[index] >= 0) {
+      box(x + 6, y + 6, 26, 26, 7, COLOR.ink, COLOR.gold);
+      label(links[index] === index + 1 ? "→" : "↓", x + 19, y + 19, 20, COLOR.gold, 850, "center");
+    }
     const held = press && press.target === index;
     if (held || correct) box(x + 1, y + 1, w - 2, w - 2, 7, null, held ? COLOR.gold : COLOR.aqua, 2);
     if (correct) {
@@ -351,7 +354,7 @@
     box(279, 12, 87, 31, 15, "#172e37", COLOR.edge);
     label(`第 ${round} 局`, 322.5, 28, 15, COLOR.cream, 700, "center");
     drawProgress();
-    label(phase === "playing" ? "点一块，顺时针转 90°" : "月湾灯塔", 24, 204, 16, COLOR.cream, 700);
+    label(phase === "playing" ? (coupled ? "箭头所指的邻块会跟着转 90°" : "点一块，顺时针转 90°") : "月湾灯塔", 24, 204, 16, COLOR.cream, 700);
     box(BOARD.x - 5, BOARD.y - 5, BOARD.size + 10, BOARD.size + 10, 12, "#0c2029", COLOR.edge);
     if (phase === "won") artworkAt(BOARD.x, BOARD.y, BOARD.size);
     else tiles.forEach(drawTile);

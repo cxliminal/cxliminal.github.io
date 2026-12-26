@@ -1,3 +1,4 @@
+import { launch as launchStage } from "../stages/arcade.js";
 // game.js
 (() => {
   "use strict";
@@ -9,14 +10,9 @@
   const field = { x: 16, y: 197, w: 358, h: 357 };
   const seed = { x: 105, y: 464 };
   const retry = { x: 53, y: 608, w: 284, h: 48 };
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-  const baseBeds = [192, 260, 328];
-  const beds = baseBeds.map((position, index) => position + (((levelConfig.layout?.[index] || 0) % 5) - 2) * 8);
-  const bedHalfWidth = 24;
+  const { beds, gravity, winds, bedHalfWidth, attempts: maxAttempts } = launchStage(tt.stage);
   const roof = { left: 155, right: 367, y: 398 };
   const floorY = 526;
-  const gravity = 900;
-  const maxAttempts = Math.max(3, 5 - Math.floor(levelConfig.level / 35));
   const color = {
     paper: "#faf3e3",
     ink: "#173b30",
@@ -72,16 +68,17 @@
     const vx = -pull.x * 5.8;
     const vy = -pull.y * 10.5;
     const roofTime = descentTime(vy, roof.y);
-    const roofX = seed.x + vx * roofTime;
+    const wind = winds[hits] || 0;
+    const roofX = seed.x + vx * roofTime + wind * roofTime ** 2 / 2;
     const onRoof = roofTime > 0 && roofX >= roof.left && roofX <= roof.right;
     const time = onRoof ? roofTime : descentTime(vy, floorY);
-    const x = seed.x + vx * time;
+    const x = seed.x + vx * time + wind * time ** 2 / 2;
     const y = onRoof ? roof.y : floorY;
     const hit = onRoof && Math.abs(x - beds[hits]) <= bedHalfWidth;
-    return { pull, vx, vy, time, x, y, hit };
+    return { pull, vx, vy, wind, time, x, y, hit };
   }
   function arcPoint(shot, time) {
-    return { x: seed.x + shot.vx * time, y: seed.y + shot.vy * time + gravity * time * time / 2 };
+    return { x: seed.x + shot.vx * time + shot.wind * time ** 2 / 2, y: seed.y + shot.vy * time + gravity * time * time / 2 };
   }
   function settle(shot) {
     lastLanding = { x: shot.x, y: shot.y, hit: shot.hit };
@@ -90,9 +87,11 @@
     if (shot.hit) hits += 1;
     outcome = hits === beds.length ? "won" : remaining === 0 ? "lost" : null;
     phase = outcome ? "result" : "ready";
+    if (outcome) tt.finishStage(outcome === "won");
     reportState("landed");
   }
   function restart() {
+    tt.startStage();
     round += 1;
     hits = 0;
     remaining = maxAttempts;
@@ -197,7 +196,8 @@
   function drawHeader() {
     label("屋顶花圃", 24, 22, 16, color.spruce, 700);
     label("弹射落点", 22, 59, 44, color.ink, 850);
-    label("把三粒种子送进花圃", 24, 102, 19, color.muted);
+    const wind = winds[hits] || 0;
+    label(wind ? "风向 " + (wind < 0 ? "← 左" : "→ 右") + "  ·  风力 " + Math.ceil(Math.abs(wind) / 25) + " 级" : "把三粒种子送进花圃", 24, 102, 19, color.muted);
     ellipse(337, 63, 27, 27, "#efe5c8");
     drawSeed(337, 63);
     box(16, 130, 175, 53, 13, color.spruce);
@@ -267,7 +267,7 @@
         5,
         active ? "#859447" : color.soil
       );
-      line([[x - 17, roof.y + 3], [x + 17, roof.y + 3]], active ? "#e2edb7" : "#c39d7f", 2);
+      line([[x - bedHalfWidth + 4, roof.y + 3], [x + bedHalfWidth - 4, roof.y + 3]], active ? "#e2edb7" : "#c39d7f", 2);
       if (i < hits) drawPlant(x, roof.y - 2, blossoms[i]);
       if (active) {
         box(x - 27, roof.y - 53, 54, 28, 8, color.spruce);
@@ -402,6 +402,7 @@
     const pt = point(event);
     if (!pt) return;
     if (phase === "ready" && Math.hypot(pt.x - seed.x, pt.y - seed.y) <= 35) {
+      tt.startStage();
       gesture = { start: pt, identifier: pt.identifier, aim: null };
       phase = "aiming";
       reportState("seed-pressed", pt);

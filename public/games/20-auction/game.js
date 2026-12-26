@@ -1,3 +1,4 @@
+import { marketStage } from "../stages/workshop.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -24,77 +25,10 @@ var require_market = __commonJS({
       cook: { name: "阿岚", trade: "餐船船长" },
       smith: { name: "老栎", trade: "码头木匠" }
     };
-    var routes = [
-      {
-        title: "晨潮码头",
-        customer: "巡岛船订单",
-        budget: 24,
-        order: ["fish", "rope", "wood"],
-        lots: [
-          ["fish", "cook", 3, 7, 13],
-          ["lamp", "smith", 4, 10, 15],
-          ["rope", "smith", 2, 4, 7],
-          ["fish", "cook", 2, 6, 12],
-          ["fruit", "cook", 3, 5, 10],
-          ["wood", "smith", 4, 8, 14]
-        ]
-      },
-      {
-        title: "晚霞渡口",
-        customer: "夜航船订单",
-        budget: 25,
-        order: ["lamp", "fruit", "cloth"],
-        lots: [
-          ["cloth", "smith", 3, 9, 14],
-          ["fruit", "cook", 2, 6, 12],
-          ["fish", "cook", 3, 7, 12],
-          ["lamp", "smith", 4, 6, 11],
-          ["rope", "smith", 3, 5, 9],
-          ["cloth", "smith", 2, 4, 8]
-        ]
-      },
-      {
-        title: "风起北岸",
-        customer: "补帆船订单",
-        budget: 22,
-        order: ["cloth", "rope", "lamp"],
-        lots: [
-          ["wood", "smith", 2, 6, 12],
-          ["rope", "smith", 3, 7, 14],
-          ["cloth", "smith", 2, 4, 8],
-          ["fruit", "cook", 4, 8, 15],
-          ["lamp", "smith", 3, 7, 13],
-          ["rope", "cook", 2, 4, 7]
-        ]
-      }
-    ].map((route) => ({
-      ...route,
-      lots: route.lots.map(([good, rival, opening, cap, value]) => ({ good, rival, opening, cap, value }))
-    }));
-    var baseRoutes2 = routes.slice();
-    for (var routeIndex2 = routes.length; routeIndex2 < 120; routeIndex2 += 1) {
-      var sourceRoute2 = baseRoutes2[routeIndex2 % baseRoutes2.length];
-      var routeShift2 = (routeIndex2 * 7) % 11 - 5;
-      var lotShift2 = routeIndex2 % sourceRoute2.lots.length;
-      var rotatedOrder2 = sourceRoute2.order.slice(lotShift2 % sourceRoute2.order.length).concat(sourceRoute2.order.slice(0, lotShift2 % sourceRoute2.order.length));
-      routes.push({
-        ...sourceRoute2,
-        title: `独立竞拍航线 ${String(routeIndex2 + 1).padStart(3, "0")}`,
-        customer: `第 ${routeIndex2 + 1} 站补给订单`,
-        budget: Math.max(18, sourceRoute2.budget + (routeIndex2 % 9) - 4),
-        order: rotatedOrder2,
-        lots: sourceRoute2.lots.map((lot, lotIndex2) => ({
-          ...lot,
-          opening: Math.max(1, lot.opening + routeShift2 + (lotIndex2 % 3)),
-          cap: Math.max(4, lot.cap + routeShift2 + (routeIndex2 + lotIndex2) % 5),
-          value: Math.max(5, lot.value + (routeIndex2 % 13) - 6),
-          rival: ["cook", "smith"][((routeIndex2 + lotIndex2) % 2)]
-        }))
-      });
-    }
+    var routes = Array.from({length: 120}, (_, i) => marketStage(i + 1));
     function createMarket2(startIndex = 0) {
-      let routeIndex = startIndex - 1;
-      let route = routes[0];
+      const routeIndex = startIndex;
+      const route = routes[routeIndex];
       let phase = "intro";
       let round = 0;
       let money = route.budget;
@@ -103,8 +37,7 @@ var require_market = __commonJS({
       let countered = false;
       function start() {
         if (phase !== "intro" && phase !== "end") return false;
-        routeIndex = (routeIndex + 1) % routes.length;
-        route = routes[routeIndex];
+        tt.startStage(routeIndex + 1);
         phase = "bid";
         round = 0;
         money = route.budget;
@@ -139,6 +72,7 @@ var require_market = __commonJS({
         if (phase !== "receipt") return false;
         if (round + 1 === route.lots.length) {
           phase = "end";
+          tt.finishStage(view().missing.length === 0);
         } else {
           round += 1;
           price = route.lots[round].opening;
@@ -181,8 +115,7 @@ var { createMarket, goods, rivals, STEP, ORDER_BONUS } = require_market();
 var api = tt;
 var canvas = api.createCanvas();
 var ctx = canvas.getContext("2d");
-var auctionLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-var market = createMarket(Math.max(1, Math.min(120, globalThis.__PORTFOLIO_LEVEL || auctionLevel.level || 1)) - 1);
+var market = createMarket(tt.stage - 1);
 var W = 390;
 var H = 740;
 var C = {
@@ -360,7 +293,7 @@ function button(id, label, x = 22, w = 346, tone = "primary") {
   text(label, x + w / 2, y + h / 2 + (active ? 3 : 0), 19, tone === "primary" ? C.ivory : C.ink, 750, "center");
 }
 function intro(s) {
-  text("巡岛船的第一份采购单", 24, 25, 14, C.muted, 700);
+  text(s.route.customer, 24, 25, 14, C.muted, 700);
   text("小岛拍卖日", 22, 77, 51, C.ink, 900);
   text("带上 " + s.money + " 枚贝币，六轮内备齐订单。", 24, 119, 17, C.muted);
   harbor();
@@ -402,13 +335,14 @@ function roundView(s) {
   text(s.money, 306, 31, 24, C.ink, 850);
   text("贝币", 307, 51, 11, C.ink, 650);
   orderCard(s, 87);
-  text("拍卖顺序", 24, 221, 13, C.muted, 700);
+  text("拍卖顺序 · 下方为开价 / 对手上限", 24, 221, 13, C.muted, 700);
   s.route.lots.forEach((lot, i) => {
     const x = 22 + i * 59;
     const current = i === s.round;
     const won = i < s.round && s.receipts[i].owner === "player";
     box(x, 239, 51, 46, 9, current ? C.teal : won ? C.pale : C.ivory, !current ? C.tan : null);
-    text(i + 1 + " " + goods[lot.good].short, x + 25.5, 262, 16, current ? C.ivory : C.ink, 750, "center");
+    text(i + 1 + " " + goods[lot.good].short, x + 25.5, 253, 15, current ? C.ivory : C.ink, 750, "center");
+    text(lot.opening + "/" + lot.cap, x + 25.5, 272, 13, current ? C.ivory : C.ink, 600, "center");
   });
   const rival = rivals[s.lot.rival];
   const isReceipt = s.phase === "receipt";

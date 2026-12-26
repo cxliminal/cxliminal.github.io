@@ -50,7 +50,7 @@ var require_levels = __commonJS({
       { "id": 37, "width": 5, "height": 4, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 0, 0, 1], "start": 0, "dir": 1, "stops": [19], "slots": 8, "loop": true },
       { "id": 38, "width": 4, "height": 4, "rails": [0, 0, 0, 4, 0, 0, 0, 5, 0, 0, 0, 5, 2, 10, 10, 9], "start": 12, "dir": 1, "stops": [3], "slots": 7, "loop": true },
       { "id": 39, "width": 4, "height": 3, "rails": [2, 10, 10, 12, 0, 0, 0, 5, 0, 2, 10, 9], "start": 0, "dir": 1, "stops": [3, 9], "slots": 9, "loop": true },
-      { "id": 40, "width": 4, "height": 3, "rails": [2, 10, 10, 12, 0, 0, 0, 5, 2, 10, 10, 9], "start": 0, "dir": 1, "stops": [8], "slots": 8, "loop": true },
+      { "id": 40, "width": 4, "height": 3, "rails": [2, 14, 10, 12, 0, 5, 0, 5, 2, 11, 10, 9], "start": 0, "dir": 1, "stops": [8], "slots": 8, "loop": true },
       { "id": 41, "width": 7, "height": 3, "rails": [2, 10, 10, 10, 10, 10, 12, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 2, 10, 10, 9], "start": 0, "dir": 1, "stops": [17], "slots": 9, "loop": true },
       { "id": 42, "width": 7, "height": 6, "rails": [2, 10, 10, 12, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 3, 10, 10, 8], "start": 0, "dir": 1, "stops": [3, 41], "slots": 12, "loop": true },
       { "id": 43, "width": 5, "height": 5, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 0, 2, 10, 10, 9], "start": 0, "dir": 1, "stops": [21], "slots": 9, "loop": true },
@@ -71,7 +71,7 @@ var require_levels = __commonJS({
       { "id": 58, "width": 6, "height": 4, "rails": [0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 6, 9, 0, 0, 0, 6, 9, 0, 2, 10, 10, 9, 0, 0], "start": 18, "dir": 1, "stops": [5], "slots": 11, "loop": true },
       { "id": 59, "width": 5, "height": 4, "rails": [0, 0, 0, 0, 4, 0, 0, 0, 6, 9, 0, 0, 6, 9, 0, 2, 10, 9, 0, 0], "start": 15, "dir": 1, "stops": [12, 4], "slots": 12, "loop": true },
       { "id": 60, "width": 6, "height": 4, "rails": [2, 12, 0, 0, 0, 0, 0, 3, 12, 0, 0, 0, 0, 0, 3, 12, 0, 0, 0, 0, 0, 3, 10, 8], "start": 0, "dir": 1, "stops": [23], "slots": 9, "loop": true },
-      { "id": 61, "width": 5, "height": 4, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 0, 0, 1], "start": 0, "dir": 1, "stops": [2, 4, 19], "slots": 9, "loop": true },
+      { "id": 61, "width": 5, "height": 4, "rails": [2, 10, 14, 10, 12, 0, 0, 5, 0, 5, 0, 0, 5, 0, 5, 0, 0, 3, 10, 9], "start": 0, "dir": 1, "stops": [2, 4, 19], "slots": 9, "loop": true },
       { "id": 62, "width": 5, "height": 3, "rails": [0, 0, 0, 0, 4, 0, 0, 0, 0, 5, 2, 10, 10, 10, 9], "start": 10, "dir": 1, "stops": [12, 14, 9, 4], "slots": 9, "loop": true },
       { "id": 63, "width": 5, "height": 5, "rails": [0, 0, 0, 0, 4, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 2, 10, 10, 10, 9], "start": 20, "dir": 1, "stops": [22, 24, 14, 4], "slots": 10, "loop": true },
       { "id": 64, "width": 5, "height": 2, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 1], "start": 0, "dir": 1, "stops": [2, 4, 9], "slots": 8, "loop": true },
@@ -81,12 +81,12 @@ var require_levels = __commonJS({
       { "id": 68, "width": 3, "height": 3, "rails": [0, 0, 4, 0, 0, 5, 2, 10, 9], "start": 6, "dir": 1, "stops": [7, 8, 5, 2], "slots": 8, "loop": true },
       { "id": 69, "width": 6, "height": 5, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 3, 8], "start": 0, "dir": 1, "stops": [2, 4, 16, 28, 29], "slots": 13, "loop": true },
       { "id": 70, "width": 6, "height": 2, "rails": [0, 0, 6, 10, 10, 8, 2, 10, 9, 0, 0, 0], "start": 6, "dir": 1, "stops": [7, 8, 2, 5], "slots": 11, "loop": true },
-      { "id": 71, "width": 8, "height": 3, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 3, 10, 10, 8], "start": 0, "dir": 1, "stops": [2, 4, 12, 20, 23], "slots": 13, "loop": true },
+      { "id": 71, "width": 8, "height": 3, "rails": [2, 10, 10, 14, 12, 0, 0, 0, 0, 0, 0, 5, 5, 0, 0, 0, 0, 0, 0, 3, 11, 10, 10, 8], "start": 0, "dir": 1, "stops": [2, 4, 12, 20, 23], "slots": 13, "loop": true },
       { "id": 72, "width": 8, "height": 5, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 3, 10, 10, 8], "start": 0, "dir": 1, "stops": [2, 4, 20, 36, 39], "slots": 14, "loop": true },
       { "id": 73, "width": 7, "height": 2, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 0, 0, 3, 10, 8], "start": 0, "dir": 1, "stops": [2, 4, 11, 13], "slots": 12, "loop": true },
       { "id": 74, "width": 7, "height": 3, "rails": [0, 0, 0, 0, 6, 10, 8, 0, 0, 0, 0, 5, 0, 0, 2, 10, 10, 10, 9, 0, 0], "start": 14, "dir": 1, "stops": [16, 18, 11, 4, 6], "slots": 13, "loop": true },
       { "id": 75, "width": 5, "height": 7, "rails": [0, 0, 6, 10, 8, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 2, 10, 9, 0, 0], "start": 30, "dir": 1, "stops": [31, 32, 17, 2, 4], "slots": 13, "loop": true },
-      { "id": 76, "width": 3, "height": 3, "rails": [0, 2, 12, 0, 0, 5, 2, 10, 9], "start": 1, "dir": 1, "stops": [6, 8], "slots": 12, "loop": true },
+      { "id": 76, "width": 3, "height": 3, "rails": [0, 6, 12, 0, 5, 5, 2, 11, 9], "start": 1, "dir": 1, "stops": [6, 8], "slots": 12, "loop": true },
       { "id": 77, "width": 5, "height": 4, "rails": [0, 0, 0, 2, 12, 0, 0, 0, 0, 5, 0, 0, 0, 0, 5, 2, 10, 10, 10, 9], "start": 3, "dir": 1, "stops": [15, 4, 3], "slots": 20, "loop": true },
       { "id": 78, "width": 5, "height": 2, "rails": [2, 12, 0, 0, 0, 0, 3, 10, 10, 8], "start": 0, "dir": 1, "stops": [9, 6, 0], "slots": 18, "loop": true },
       { "id": 79, "width": 3, "height": 3, "rails": [2, 10, 12, 0, 0, 5, 2, 10, 9], "start": 6, "dir": 1, "stops": [0, 8], "slots": 16, "loop": true },
@@ -96,7 +96,7 @@ var require_levels = __commonJS({
       { "id": 83, "width": 4, "height": 2, "rails": [0, 0, 2, 12, 2, 10, 10, 9], "start": 2, "dir": 1, "stops": [4, 3, 2], "slots": 15, "loop": true },
       { "id": 84, "width": 3, "height": 2, "rails": [2, 10, 12, 2, 10, 9], "start": 3, "dir": 1, "stops": [0, 2, 3], "slots": 18, "loop": true },
       { "id": 85, "width": 8, "height": 2, "rails": [0, 0, 0, 6, 10, 10, 10, 8, 2, 10, 10, 9, 0, 0, 0, 0], "start": 8, "dir": 1, "stops": [7, 11], "slots": 18, "loop": true },
-      { "id": 86, "width": 4, "height": 4, "rails": [2, 10, 10, 12, 0, 0, 0, 5, 0, 0, 0, 5, 2, 10, 10, 9], "start": 0, "dir": 1, "stops": [12, 15, 0], "slots": 18, "loop": true },
+      { "id": 86, "width": 4, "height": 4, "rails": [6, 10, 10, 12, 7, 10, 10, 13, 5, 0, 0, 5, 3, 10, 10, 9], "start": 0, "dir": 1, "stops": [12, 15, 0], "slots": 18, "loop": true },
       { "id": 87, "width": 6, "height": 2, "rails": [2, 10, 10, 12, 0, 0, 0, 0, 0, 3, 10, 8], "start": 0, "dir": 1, "stops": [11, 3, 0], "slots": 20, "loop": true },
       { "id": 88, "width": 6, "height": 3, "rails": [0, 6, 10, 10, 10, 8, 0, 5, 0, 0, 0, 0, 2, 9, 0, 0, 0, 0], "start": 12, "dir": 1, "stops": [5, 1], "slots": 16, "loop": true },
       { "id": 89, "width": 4, "height": 4, "rails": [0, 2, 10, 12, 0, 0, 0, 5, 0, 0, 0, 5, 2, 10, 10, 9], "start": 1, "dir": 1, "stops": [12, 3, 1], "slots": 18, "loop": true },
@@ -105,26 +105,26 @@ var require_levels = __commonJS({
       { "id": 92, "width": 6, "height": 3, "rails": [6, 10, 10, 10, 10, 12, 5, 0, 0, 0, 0, 5, 3, 10, 10, 10, 10, 9], "start": 12, "dir": 1, "stops": [17, 5, 0, 12], "slots": 15, "loop": true },
       { "id": 93, "width": 4, "height": 4, "rails": [6, 10, 10, 12, 5, 0, 0, 5, 5, 0, 0, 5, 3, 10, 10, 9], "start": 12, "dir": 1, "stops": [15, 3, 12], "slots": 10, "loop": true },
       { "id": 94, "width": 5, "height": 3, "rails": [6, 10, 10, 10, 12, 5, 0, 0, 0, 5, 3, 10, 10, 10, 9], "start": 10, "dir": 1, "stops": [14, 0, 10], "slots": 15, "loop": true },
-      { "id": 95, "width": 5, "height": 3, "rails": [6, 10, 10, 10, 12, 5, 0, 0, 0, 5, 3, 10, 10, 10, 9], "start": 0, "dir": 1, "stops": [4, 14, 0], "slots": 14, "loop": true },
+      { "id": 95, "width": 5, "height": 3, "rails": [6, 10, 14, 10, 12, 5, 0, 5, 0, 5, 3, 10, 11, 10, 9], "start": 0, "dir": 1, "stops": [4, 14, 0], "slots": 14, "loop": true },
       { "id": 96, "width": 4, "height": 3, "rails": [6, 10, 10, 12, 5, 0, 0, 5, 3, 10, 10, 9], "start": 0, "dir": 1, "stops": [3, 11, 8, 0], "slots": 10, "loop": true },
       { "id": 97, "width": 5, "height": 4, "rails": [6, 10, 10, 10, 12, 5, 0, 0, 0, 5, 5, 0, 0, 0, 5, 3, 10, 10, 10, 9], "start": 15, "dir": 1, "stops": [19, 0, 15], "slots": 15, "loop": true },
-      { "id": 98, "width": 3, "height": 4, "rails": [6, 10, 12, 5, 0, 5, 5, 0, 5, 3, 10, 9], "start": 9, "dir": 1, "stops": [11, 2, 0, 9], "slots": 10, "loop": true },
-      { "id": 99, "width": 3, "height": 4, "rails": [6, 10, 12, 5, 0, 5, 5, 0, 5, 3, 10, 9], "start": 0, "dir": 1, "stops": [2, 11, 0], "slots": 11, "loop": true },
+      { "id": 98, "width": 3, "height": 4, "rails": [6, 10, 12, 7, 10, 13, 5, 0, 5, 3, 10, 9], "start": 9, "dir": 1, "stops": [11, 2, 0, 9], "slots": 10, "loop": true },
+      { "id": 99, "width": 3, "height": 4, "rails": [6, 10, 12, 5, 0, 5, 7, 10, 13, 3, 10, 9], "start": 0, "dir": 1, "stops": [2, 11, 0], "slots": 11, "loop": true },
       { "id": 100, "width": 3, "height": 3, "rails": [6, 10, 12, 5, 0, 5, 3, 10, 9], "start": 6, "dir": 1, "stops": [8, 0, 6], "slots": 10, "loop": true },
-      { "id": 101, "width": 4, "height": 3, "rails": [6, 10, 10, 12, 5, 0, 0, 5, 3, 10, 10, 9], "start": 0, "dir": 1, "stops": [3, 11, 0], "slots": 12, "loop": true },
-      { "id": 102, "width": 5, "height": 4, "rails": [6, 10, 10, 10, 12, 5, 0, 0, 0, 5, 5, 0, 0, 0, 5, 3, 10, 10, 10, 9], "start": 15, "dir": 1, "stops": [19, 4, 0, 15], "slots": 11, "loop": true },
-      { "id": 103, "width": 4, "height": 4, "rails": [6, 10, 10, 12, 5, 0, 0, 5, 5, 0, 0, 5, 3, 10, 10, 9], "start": 0, "dir": 1, "stops": [3, 12, 0], "slots": 10, "loop": true },
+      { "id": 101, "width": 4, "height": 3, "rails": [6, 14, 10, 12, 5, 5, 0, 5, 3, 11, 10, 9], "start": 0, "dir": 1, "stops": [3, 11, 0], "slots": 12, "loop": true },
+      { "id": 102, "width": 5, "height": 4, "rails": [6, 10, 10, 10, 12, 7, 10, 10, 10, 13, 5, 0, 0, 0, 5, 3, 10, 10, 10, 9], "start": 15, "dir": 1, "stops": [19, 4, 0, 15], "slots": 11, "loop": true },
+      { "id": 103, "width": 4, "height": 4, "rails": [6, 10, 14, 12, 5, 0, 5, 5, 5, 0, 5, 5, 3, 10, 11, 9], "start": 0, "dir": 1, "stops": [3, 12, 0], "slots": 10, "loop": true },
       { "id": 104, "width": 6, "height": 4, "rails": [6, 10, 10, 10, 10, 12, 5, 0, 0, 0, 0, 5, 5, 0, 0, 0, 0, 5, 3, 10, 10, 10, 10, 9], "start": 0, "dir": 1, "stops": [5, 23, 18, 0], "slots": 15, "loop": true },
-      { "id": 105, "width": 6, "height": 4, "rails": [6, 10, 10, 10, 10, 12, 5, 0, 0, 0, 0, 5, 5, 0, 0, 0, 0, 5, 3, 10, 10, 10, 10, 9], "start": 0, "dir": 1, "stops": [5, 23, 0], "slots": 14, "loop": true },
+      { "id": 105, "width": 6, "height": 4, "rails": [6, 10, 10, 10, 14, 12, 5, 0, 0, 0, 5, 5, 5, 0, 0, 0, 5, 5, 3, 10, 10, 10, 11, 9], "start": 0, "dir": 1, "stops": [5, 23, 0], "slots": 14, "loop": true },
       { "id": 106, "width": 6, "height": 3, "rails": [2, 10, 10, 10, 10, 12, 6, 10, 10, 10, 10, 9, 3, 10, 10, 10, 10, 8], "start": 0, "dir": 1, "stops": [5, 17], "slots": 16, "loop": true },
       { "id": 107, "width": 4, "height": 4, "rails": [2, 10, 10, 12, 6, 10, 10, 9, 3, 10, 10, 12, 2, 10, 10, 9], "start": 12, "dir": 1, "stops": [15, 8, 7, 0], "slots": 19, "loop": true },
       { "id": 108, "width": 4, "height": 3, "rails": [2, 10, 10, 12, 6, 10, 10, 9, 3, 10, 10, 8], "start": 0, "dir": 1, "stops": [3, 4, 11], "slots": 14, "loop": true },
-      { "id": 109, "width": 4, "height": 4, "rails": [2, 10, 10, 12, 6, 10, 10, 9, 3, 10, 10, 12, 2, 10, 10, 9], "start": 12, "dir": 1, "stops": [15, 0], "slots": 17, "loop": true },
+      { "id": 109, "width": 4, "height": 4, "rails": [2, 10, 14, 12, 6, 10, 11, 9, 3, 10, 10, 12, 2, 10, 10, 9], "start": 12, "dir": 1, "stops": [15, 0], "slots": 17, "loop": true },
       { "id": 110, "width": 5, "height": 5, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 5, 6, 10, 10, 10, 9, 5, 0, 0, 0, 0, 3, 10, 10, 10, 8], "start": 0, "dir": 1, "stops": [4, 10, 24], "slots": 17, "loop": true },
       { "id": 111, "width": 3, "height": 4, "rails": [2, 10, 12, 6, 10, 9, 3, 10, 12, 2, 10, 9], "start": 9, "dir": 1, "stops": [11, 6, 5, 0], "slots": 19, "loop": true },
       { "id": 112, "width": 3, "height": 3, "rails": [2, 10, 12, 6, 10, 9, 3, 10, 8], "start": 0, "dir": 1, "stops": [2, 8], "slots": 13, "loop": true },
       { "id": 113, "width": 4, "height": 7, "rails": [2, 10, 10, 12, 0, 0, 0, 5, 6, 10, 10, 9, 5, 0, 0, 0, 3, 10, 10, 12, 0, 0, 0, 5, 2, 10, 10, 9], "start": 24, "dir": 1, "stops": [27, 16, 11, 0], "slots": 22, "loop": true },
-      { "id": 114, "width": 3, "height": 3, "rails": [2, 10, 12, 6, 10, 9, 3, 10, 8], "start": 0, "dir": 1, "stops": [2, 3, 8], "slots": 14, "loop": true },
+      { "id": 114, "width": 3, "height": 3, "rails": [2, 14, 12, 6, 15, 9, 3, 11, 8], "start": 0, "dir": 1, "stops": [2, 3, 8], "slots": 14, "loop": true },
       { "id": 115, "width": 3, "height": 7, "rails": [2, 10, 12, 0, 0, 5, 6, 10, 9, 5, 0, 0, 3, 10, 12, 4, 0, 5, 3, 10, 9], "start": 0, "dir": 1, "stops": [2, 18, 15], "slots": 20, "loop": true },
       { "id": 116, "width": 5, "height": 5, "rails": [2, 10, 10, 10, 12, 0, 0, 0, 0, 5, 6, 10, 10, 10, 9, 5, 0, 0, 0, 4, 3, 10, 10, 10, 9], "start": 0, "dir": 1, "stops": [4, 10, 24, 19], "slots": 20, "loop": true },
       { "id": 117, "width": 3, "height": 7, "rails": [6, 10, 12, 5, 0, 5, 7, 10, 9, 5, 0, 0, 3, 10, 12, 0, 0, 5, 2, 10, 9], "start": 18, "dir": 1, "stops": [20, 12, 8, 0, 6], "slots": 20, "loop": true },
@@ -261,8 +261,7 @@ var require_session = __commonJS({
         }
       } catch (e) {
       }
-      const forcedLevel = Math.max(1, Math.min(levels.length, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
-      save.last = forcedLevel;
+      save.last = tt.stage;
       const s = {
         page: "home",
         modal: "",
@@ -293,6 +292,7 @@ var require_session = __commonJS({
         }
       }
       function load(id) {
+        tt.startStage(id);
         s.level = levels[id - 1];
         s.page = "play";
         s.modal = "";
@@ -326,18 +326,12 @@ var require_session = __commonJS({
         s.program.push(token);
         storeEdit();
       }
-      function nextId() {
-        for (let i = 1; i <= levels.length; i++) {
-          const id = (s.level.id - 1 + i) % levels.length + 1;
-          if (!save.solutions[id]) return id;
-        }
-        return s.level.id;
-      }
       function receipt() {
         const stored = save.solutions[s.level.id];
         if (!stored || stored.length > s.program.length) save.solutions[s.level.id] = s.program.slice();
         persist();
         s.modal = "won";
+        tt.finishStage(true, s.level.id);
       }
       function execute() {
         if (!s.program.length) {
@@ -347,6 +341,7 @@ var require_session = __commonJS({
         reset();
         s.tape = expand(s.program);
         s.robot.state = "running";
+        tt.startStage(s.level.id);
         s.elapsed = 190;
         s.message = "";
       }
@@ -356,7 +351,10 @@ var require_session = __commonJS({
           s.finishDelay -= dt;
           if (s.finishDelay <= 0) {
             if (s.robot.state === "won") receipt();
-            else s.modal = "failed";
+            else {
+              s.modal = "failed";
+              tt.finishStage(false, s.level.id);
+            }
           }
           return;
         }
@@ -390,7 +388,7 @@ var require_session = __commonJS({
           return;
         }
         if (key === "continue") {
-          load(save.solutions[save.last] ? nextId() : save.last);
+          load(save.last);
           return;
         }
         if (key === "help") {

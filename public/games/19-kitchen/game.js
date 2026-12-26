@@ -1,3 +1,4 @@
+import { kitchenStages } from "../stages/workshop.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -17,26 +18,7 @@ var require_kitchen = __commonJS({
       dumplings: { name: "金边锅贴", cook: 4, hold: 3, color: "#ff9a83" },
       stew: { name: "番茄炖菜", cook: 5, hold: 2, color: "#f3a0c1" }
     };
-    var shifts2 = [
-      {
-        name: "桥下开张",
-        goal: 5,
-        limit: 16,
-        tickets: [["dumplings", 7], ["tofu", 6], ["noodles", 9], ["tofu", 11], ["dumplings", 14], ["noodles", 15]]
-      },
-      {
-        name: "剧场散场",
-        goal: 6,
-        limit: 20,
-        tickets: [["stew", 9], ["noodles", 7], ["tofu", 6], ["dumplings", 12], ["noodles", 14], ["tofu", 15], ["stew", 21]]
-      },
-      {
-        name: "末班夜市",
-        goal: 7,
-        limit: 21,
-        tickets: [["noodles", 5], ["stew", 9], ["tofu", 8], ["dumplings", 12], ["tofu", 12], ["noodles", 16], ["dumplings", 18], ["stew", 22]]
-      }
-    ];
+    var shifts2 = [];
     var lossLabels2 = { burned: "焦糊", late: "超时", closed: "收摊" };
     function openShift2(index) {
       const shift = shifts2[index];
@@ -308,7 +290,7 @@ var require_art = __commonJS({
 
 // game.js
 var { recipes, shifts, lossLabels, openShift, queuedOrders, readyOrders, serviceEnd, act } = require_kitchen();
-var portfolioLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
+shifts.push(...kitchenStages());
 var { C, createArt } = require_art();
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
@@ -351,12 +333,12 @@ function resize() {
   draw();
 }
 function start(index, from) {
-  const directedIndex = (index + portfolioLevel.level + (portfolioLevel.layout?.[4] || 0)) % shifts.length;
-  state = openShift(directedIndex);
+  tt.startStage(index + 1);
+  state = openShift(index);
   deliveries = [];
   feedback = { headline: "点空锅下第一单", detail: "下锅、出锅或点「下一拍」，炉火都会走一拍。", color: C.gold };
   phase = "play";
-  log("open", { round: ++round, from, shift: directedIndex + 1, beat: state.beat, goal: state.shift.goal });
+  log("open", { round: ++round, from, shift: index + 1, beat: state.beat, goal: state.shift.goal });
 }
 function orderLabel(order) {
   return "#" + order.id;
@@ -409,6 +391,7 @@ function play(target) {
   });
   if (state.finished) {
     phase = "result";
+    tt.finishStage(state.served >= state.shift.goal);
     log("settle", {
       round,
       shift: state.index + 1,
@@ -455,8 +438,8 @@ function drawIntro(h) {
     label(detail, 84, y + 15, 14, C.text);
   });
   const hintY = Math.min(h - 98, y0 + spacing * 3 + 8);
-  label("首场交付 5 单过关 · 焦糊或超时会掉单", 22, hintY, 14, C.dim);
-  button("start", "点火开张", 20, h - 65, 350, 55, () => start(0, "intro"));
+  label("本场交付 " + shifts[tt.stage - 1].goal + " 单过关 · 焦糊或超时会掉单", 22, hintY, 14, C.dim);
+  button("start", "点火开张", 20, h - 65, 350, 55, () => start(tt.stage - 1, "intro"));
 }
 function drawStats() {
   label("第 " + (state.index + 1) + " / " + shifts.length + " 场", 21, 17, 13, C.gold, 800);
@@ -590,7 +573,7 @@ function drawResult(h) {
     }, true);
     button("retry", "重开本场", 20, h - 66, 350, 53, () => start(state.index, "retry"));
   } else {
-    label(final ? "三个场次全部达标" : "下一场 · " + shifts[state.index + 1].name, 22, h - 147, 15, C.dim);
+    label(final ? "终场达标" : "下一场 · " + shifts[state.index + 1].name, 22, h - 147, 15, C.dim);
     button("retry", "重开本场", 20, h - 124, 350, 45, () => start(state.index, "retry"), true);
     button(
       "next",

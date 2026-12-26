@@ -1,3 +1,4 @@
+import { trainStages } from "../stages/workshop.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -11,48 +12,7 @@ var __commonJS = (cb, mod) => function __require() {
 var require_rail = __commonJS({
   "rail.js"(exports, module) {
     var MODES2 = ["hold", "main", "siding"];
-    var LEVELS2 = [
-      {
-        name: "雾岚初班",
-        last: 6,
-        gates: [2, 4],
-        length: 2,
-        starts: [0, 6],
-        limit: 9,
-        eastHold: 0,
-        briefing: "试试让橙车走侧线，蓝车走主线。"
-      },
-      {
-        name: "西口压车",
-        last: 7,
-        gates: [1, 4],
-        length: 3,
-        starts: [2, 7],
-        limit: 8,
-        eastHold: 0,
-        briefing: "橙车已过西岔口，谁还能绕行？"
-      },
-      {
-        name: "松谷折返",
-        last: 8,
-        gates: [2, 6],
-        length: 3,
-        starts: [1, 7],
-        limit: 8,
-        eastHold: 0,
-        briefing: "支线较短，留意两车出岔口的时机。"
-      },
-      {
-        name: "暮色封锁",
-        last: 8,
-        gates: [3, 6],
-        length: 4,
-        starts: [0, 8],
-        limit: 10,
-        eastHold: 2,
-        briefing: "东站红灯，蓝车到第 3 拍才能开出。"
-      }
-    ];
+    var LEVELS2 = [];
     function goal2(level, train) {
       return train === 0 ? level.last : 0;
     }
@@ -116,24 +76,7 @@ var require_rail = __commonJS({
 
 // game.js
 var { MODES, LEVELS, goal, newRound, plan, advance, nodeName } = require_rail();
-var portfolioLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-var baseRailLevels = LEVELS.slice();
-for (var railIndex = LEVELS.length; railIndex < 120; railIndex += 1) {
-  var railSeed = portfolioLevel.layout?.[railIndex % (portfolioLevel.layout?.length || 1)] || railIndex;
-  var railLast = 6 + (railIndex % 8);
-  var railGateA = 1 + ((railSeed + railIndex) % Math.max(2, railLast - 2));
-  var railGateB = Math.min(railLast - 1, railGateA + 2 + ((railIndex + railSeed) % 3));
-  LEVELS.push({
-    name: `独立调度 ${String(railIndex + 1).padStart(3, "0")}`,
-    last: railLast,
-    gates: [railGateA, railGateB],
-    length: 2 + (railIndex % 4),
-    starts: [railIndex % 3, railLast - (railIndex % 3)],
-    limit: 8 + (railIndex % 7),
-    eastHold: railIndex % 5,
-    briefing: `第 ${railIndex + 1} 关：侧线与主线的时序重新编排。`
-  });
-}
+LEVELS.push(...trainStages());
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
 var WIDTH = 390;
@@ -158,7 +101,7 @@ var reasons = {
   swap: ["迎面阻塞", "同一段轨道不能同时相向通过。"],
   timeout: ["调度超时", "拍数已用完，还有列车未到终点。"]
 };
-var levelIndex = Math.min(LEVELS.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || portfolioLevel.level || 1) - 1));
+var levelIndex = tt.stage - 1;
 var state = newRound(LEVELS[levelIndex]);
 var intro = true;
 var round = 0;
@@ -454,6 +397,7 @@ function paintMap(level, next) {
 }
 function launch(index, via) {
   levelIndex = index;
+  tt.startStage(index + 1);
   state = newRound(LEVELS[index]);
   intro = false;
   round++;
@@ -470,6 +414,7 @@ function order(train, mode) {
 function step() {
   const level = LEVELS[levelIndex];
   state = advance(level, state);
+  if (state.phase !== "running") tt.finishStage(state.phase === "won");
   report("step", {
     beat: state.beat,
     positions: state.positions,
@@ -484,7 +429,7 @@ function drawIntro() {
   type("① 给两辆车设停车、走主线或进侧线。", 33, 467, 14, C.muted);
   type("② 看空心落点。遇到红色预警，先改指令。", 33, 500, 14, C.muted);
   type("③ 两车安全到站，本关通过。", 33, 533, 14, C.muted);
-  button("开始调度  →", 18, 588, 354, 58, () => launch(0, "start"), true, C.cream, 20);
+  button("开始调度  →", 18, 588, 354, 58, () => launch(levelIndex, "start"), true, C.cream, 20);
 }
 function drawControls(level, next) {
   const alert = Boolean(next.conflict);

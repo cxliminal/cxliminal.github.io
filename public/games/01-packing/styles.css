@@ -1259,3 +1259,11 @@ body[data-theme="delivery"] { --paper: #e9ede7; --white: #f9f8eb; --orange: #efb
   [data-dense-cargo] .assistance-action .action-icon { display: none; }
   [data-dense-cargo] .uses-left { padding: 1px 3px; }
 }
+
+/* Leave room for two rows of cargo and the rotation controls on short phones. */
+@media (max-width: 699px) and (max-height: 840px) {
+  body[data-dense-cargo] .load-bed {
+    width: min(100%, max(224px, calc(100svh - 464px)));
+    justify-self: center;
+  }
+}

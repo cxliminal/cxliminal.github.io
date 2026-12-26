@@ -1,3 +1,4 @@
+import { starStages } from "../stages/workshop.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -11,137 +12,7 @@ var __commonJS = (cb, mod) => function __require() {
 var require_charts = __commonJS({
   "charts.js"(exports, module) {
     "use strict";
-    module.exports = [
-      {
-        name: "双帆座",
-        tone: "#85ebff",
-        start: 0,
-        stars: [[300, 40], [286, 425], [20, 695], [281, 887], [654, 640], [681, 178], [980, 454], [916, 985]],
-        edges: [[0, 1], [1, 2], [2, 3], [3, 1], [1, 4], [4, 5], [5, 6], [6, 4], [4, 7]]
-      },
-      {
-        name: "潮鳐座",
-        tone: "#91eacd",
-        start: 0,
-        stars: [
-          [0, 442],
-          [227, 110],
-          [500, 288],
-          [773, 110],
-          [1e3, 442],
-          [757, 717],
-          [500, 934],
-          [243, 717],
-          [500, 576]
-        ],
-        edges: [
-          [0, 1],
-          [1, 2],
-          [2, 3],
-          [3, 4],
-          [4, 5],
-          [5, 6],
-          [6, 7],
-          [7, 0],
-          [0, 2],
-          [2, 4],
-          [4, 6],
-          [6, 0],
-          [0, 8],
-          [8, 4]
-        ]
-      },
-      {
-        name: "旅鹤座",
-        tone: "#d1b8ff",
-        start: 0,
-        stars: [
-          [10, 289],
-          [235, 451],
-          [381, 154],
-          [556, 16],
-          [653, 334],
-          [990, 201],
-          [803, 582],
-          [657, 961],
-          [401, 731],
-          [198, 835],
-          [470, 486]
-        ],
-        edges: [
-          [0, 1],
-          [1, 2],
-          [2, 3],
-          [3, 4],
-          [4, 5],
-          [5, 6],
-          [6, 7],
-          [7, 8],
-          [8, 9],
-          [9, 0],
-          [1, 10],
-          [10, 8],
-          [8, 1],
-          [4, 10],
-          [10, 6],
-          [6, 4]
-        ]
-      },
-      {
-        name: "环塔座",
-        tone: "#ffc7a1",
-        start: 0,
-        stars: [
-          [500, 5],
-          [817, 100],
-          [995, 336],
-          [991, 662],
-          [810, 886],
-          [500, 995],
-          [190, 886],
-          [9, 662],
-          [5, 336],
-          [183, 100],
-          [500, 310],
-          [727, 443],
-          [643, 673],
-          [357, 673],
-          [273, 443]
-        ],
-        edges: [
-          [0, 1],
-          [1, 2],
-          [2, 3],
-          [3, 4],
-          [4, 5],
-          [5, 6],
-          [6, 7],
-          [7, 8],
-          [8, 9],
-          [9, 0],
-          [10, 11],
-          [11, 12],
-          [12, 13],
-          [13, 14],
-          [14, 10],
-          [0, 10],
-          [10, 2],
-          [2, 0],
-          [2, 11],
-          [11, 4],
-          [4, 2],
-          [4, 12],
-          [12, 6],
-          [6, 4],
-          [6, 13],
-          [13, 8],
-          [8, 6],
-          [8, 14],
-          [14, 0],
-          [0, 8]
-        ]
-      }
-    ];
+    module.exports = [];
   }
 });
 
@@ -339,8 +210,10 @@ var require_atlas = __commonJS({
           const at = state.chapter;
           const label = String(at + 1).padStart(2, "0") + " / " + String(charts2.length).padStart(2, "0");
           type(label, 370, top + 17, 15, ink, { align: "right", face: "monospace" });
-          charts2.forEach(({ tone }, index) => {
-            const x = 302 + index * 20;
+          const first = Math.floor(at / 10) * 10;
+          charts2.slice(first, first + 10).forEach(({ tone }, i) => {
+            const index = first + i;
+            const x = 257 + i * 12;
             disk(x, top + 40, index === at ? 5 : 2.5, index <= at ? tone : "#39556a");
           });
         }
@@ -434,11 +307,11 @@ var require_atlas = __commonJS({
         const { phase: phase2, trail: trail2, notice: notice2 } = state;
         const last = state.chapter === charts2.length - 1;
         const hints = {
-          intro: "从带光环的星星开始，点亮双帆座",
+          intro: "从带光环的星星开始，点亮星图",
           ready: "点任意一颗星起笔，光环标出推荐起点",
           tracing: "沿暗线前进，亮过的线不能再走",
           stuck: "前面没有路了，撤一步换条星线",
-          win: last ? "全部四张星图已点亮" : trail2.chart.name + " · 星线已全部点亮"
+          win: last ? "最后一张星图已点亮" : trail2.chart.name + " · 星线已全部点亮"
         };
         let hint = hints[phase2];
         if (notice2 && phase2 === "tracing") hint = notice2.outcome === "used" ? "这条星线已经亮了" : "两颗星之间没有星线";
@@ -479,20 +352,13 @@ var require_atlas = __commonJS({
 // game.js
 var charts = require_charts();
 var { Trail, firstHit } = require_trail();
-var starsLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-var baseStarCharts = charts.slice();
-for (var starIndex = charts.length; starIndex < 120; starIndex += 1) {
-  var starBase = baseStarCharts[starIndex % baseStarCharts.length];
-  var starShift = (starsLevel.layout?.[starIndex % (starsLevel.layout?.length || 1)] || starIndex) % 70 - 35;
-  var starStars = starBase.stars.map(([x, y], index) => [Math.max(0, Math.min(1000, x + starShift + (index % 3) * (starIndex % 5))), Math.max(0, Math.min(1000, y + ((starIndex * 11 + index * 7) % 61) - 30))]);
-  charts.push({ ...starBase, name: `独立星图 ${String(starIndex + 1).padStart(3, "0")}`, stars: starStars, edges: starBase.edges.map(([a, b]) => [a, b]) });
-}
+charts.push(...starStages());
 var createAtlas = require_atlas();
 var canvas = tt.createCanvas();
 var context = canvas.getContext("2d");
 var atlas = createAtlas(context);
 var layout;
-var chapter = Math.min(charts.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || starsLevel.level || 1) - 1));
+var chapter = tt.stage - 1;
 var trail = new Trail(charts[chapter]);
 var view = "intro";
 var turn = 0;
@@ -538,6 +404,7 @@ function resize() {
 }
 function openChart(index, event) {
   chapter = index;
+  tt.startStage(index + 1);
   trail = new Trail(charts[chapter]);
   view = "chart";
   turn++;
@@ -556,6 +423,7 @@ function pick(star, input) {
     return;
   }
   record(outcome, { input, from: previous, to: star });
+  if (trail.phase === "win") tt.finishStage(true);
   if (trail.phase === "stuck" || trail.phase === "win") record(trail.phase);
 }
 function activate(button) {

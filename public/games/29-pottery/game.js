@@ -576,6 +576,7 @@ function log(event) {
   dirty = true;
 }
 function select(id) {
+  tt.startStage(id);
   s.level = levels[id - 1];
   s.ware = newWare(s.level);
   s.page = s.level.ch;
@@ -589,6 +590,7 @@ function fire() {
   const m = measure(s.level, s.ware.radii);
   if (m.pass) s.best[s.level.id] = Math.max(s.best[s.level.id] || 0, Math.round((m.profile + m.rim + m.waist + m.stability) / 4));
   s.result = true;
+  tt.finishStage(m.pass, s.level.id);
   s.screen = "result";
   save();
   log(m.pass ? "fired" : "refine");
@@ -651,6 +653,7 @@ function tap(p) {
       s.result = false;
       s.notice = "";
       save();
+      tt.startStage(s.level.id);
       log("resume");
     }
   }
@@ -726,8 +729,11 @@ function cancel() {
   dirty = true;
 }
 load();
-var portfolioPotteryLevel = Math.max(1, Math.min(levels.length, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
-select(portfolioPotteryLevel);
+if (s.level.id !== tt.stage || s.result || !s.started) select(tt.stage);
+else {
+  tt.startStage(s.level.id);
+  s.screen = "play";
+}
 s.page = s.level.ch;
 viewport();
 api.onTouchStart(start);

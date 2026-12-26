@@ -1,3 +1,4 @@
+import { tower as towerStage, platformMotion } from "../stages/arcade.js";
 // game.js
 (() => {
   "use strict";
@@ -11,24 +12,7 @@
   const FALL = 540;
   const FEET = 9;
   const SETTLE = 270;
-  const baseFloors = [
-    { width: 112, swing: 88, period: 4700, side: -1 },
-    { width: 105, swing: 94, period: 4200, side: 1 },
-    { width: 98, swing: 100, period: 3900, side: -1 },
-    { width: 94, swing: 101, period: 3700, side: 1 },
-    { width: 87, swing: 103, period: 3420, side: 1 },
-    { width: 82, swing: 108, period: 3200, side: -1 }
-  ];
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [], intensity: 1 };
-  const floors = baseFloors
-    .concat(levelConfig.level >= 45 ? [{ width: 79, swing: 112, period: 2980, side: 1 }] : [])
-    .concat(levelConfig.level >= 90 ? [{ width: 74, swing: 116, period: 2760, side: -1 }] : [])
-    .map((platform, index) => ({
-      ...platform,
-      width: Math.max(54, platform.width - Math.floor(levelConfig.level / 18) - ((levelConfig.layout?.[index] || 0) % 4)),
-      swing: platform.swing + ((levelConfig.layout?.[index + 2] || 0) % 8),
-      period: Math.max(2100, platform.period - levelConfig.level * 7 - ((levelConfig.layout?.[index + 1] || 0) % 160)),
-    }));
+  const { floors } = towerStage(tt.stage);
   const ink = "#11152e";
   const white = "#f3f4ff";
   const muted = "#b4bddf";
@@ -55,7 +39,7 @@
   const schedule = typeof requestAnimationFrame === "function" ? (callback) => requestAnimationFrame(callback) : (callback) => setTimeout(() => callback(Date.now()), 16);
   function movingX(time) {
     const next = floors[floor];
-    return CENTER + next.side * next.swing * Math.cos(2 * Math.PI * time / next.period);
+    return CENTER + platformMotion(next, time);
   }
   function standingX() {
     return mix(entryX, padX, easeOut(floorTime / SETTLE));
@@ -70,6 +54,7 @@
     return readyToJump() && landingFits(standingX(), floorTime + FLIGHT);
   }
   function startRound() {
+    tt.startStage();
     round += 1;
     phase = "playing";
     motion = "ready";
@@ -99,6 +84,7 @@
         jump = null;
         if (floor === floors.length) {
           phase = "won";
+          tt.finishStage(true);
           motion = null;
         } else {
           motion = "ready";
@@ -111,6 +97,7 @@
     }
     if (motion === "falling" && floorTime - fallingAt >= FALL) {
       phase = "lost";
+      tt.finishStage(false);
       motion = null;
       report("lost");
     }
@@ -269,7 +256,7 @@
   function menu() {
     const { top, button } = layout;
     text("单键跳塔", 24, top + 33, 52, white, 900);
-    text("踩上移动平台，登上第 6 层", 27, top + 83, 18, muted);
+    text("踩上移动平台，登上第 " + floors.length + " 层", 27, top + 83, 18, muted);
     const field = { x: 20, y: top + 113, w: 350, bottom: button.y - 57 };
     towerBackdrop(field, 0, true);
     const span = field.bottom - field.y;
@@ -295,7 +282,7 @@
     text("攀登", 25, top + 71, 16, muted);
     text(floor + " / " + floors.length + " 层", 68, top + 71, 26, white, 800);
     for (let i = 0; i < floors.length; i += 1) {
-      box(226 + i * 24, top + 65, 19, 12, 3, i < floor ? mint : "#373e68", "#6570aa");
+      box(216 + i * 19, top + 65, 15, 12, 3, i < floor ? mint : "#373e68", "#6570aa");
     }
   }
   function tower(aligned) {
@@ -378,7 +365,7 @@
     }
     text(win ? "登顶成功" : "没有踩中", 195, panelY + 93, 34, white, 850, "center");
     text("本局攀登 " + floor + " / " + floors.length + " 层", 195, panelY + 135, 20, color, 700, "center");
-    text(win ? "六层平台全部踩稳" : "看到「现在跳」再点一下", 195, panelY + 167, 15, muted, 600, "center");
+    text(win ? "所有平台全部踩稳" : "看到「现在跳」再点一下", 195, panelY + 167, 15, muted, 600, "center");
     control("再来一局", win ? mint : amber);
   }
   function draw() {

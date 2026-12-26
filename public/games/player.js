@@ -39,11 +39,10 @@ globalThis.tt = {
   onShow: callback => callbacks.show.add(callback),
   onHide: callback => callbacks.hide.add(callback),
   getStorageSync(key) {
-    const value = localStorage.getItem(storagePrefix + key);
-    return value === null ? '' : JSON.parse(value);
+    try { return JSON.parse(localStorage.getItem(storagePrefix + key)) ?? ''; } catch { return ''; }
   },
   setStorageSync(key, value) {
-    localStorage.setItem(storagePrefix + key, JSON.stringify(value));
+    try { localStorage.setItem(storagePrefix + key, JSON.stringify(value)); } catch {}
   },
   getAudioContext() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -52,39 +51,37 @@ globalThis.tt = {
 };
 globalThis.GameGlobal = Object.create(null);
 
-const campaignHud = document.createElement('aside');
-campaignHud.className = 'campaign-hud';
-campaignHud.setAttribute('aria-label', '120 关战役进度');
-campaignHud.innerHTML = `
-  <div class="campaign-hud__topline"><strong data-campaign-title>战役</strong><span data-campaign-level></span></div>
-  <div class="campaign-hud__meta"><span data-campaign-chapter></span><span data-campaign-difficulty></span><span data-campaign-timer></span></div>
-  <div class="campaign-hud__mission" data-campaign-mission></div>
-  <div class="campaign-hud__rule" data-campaign-rule></div>
-  <div class="campaign-hud__bar"><i data-campaign-bar></i></div>
-  <div class="campaign-hud__footer"><span data-campaign-progress></span><span data-campaign-message role="status" aria-live="polite"></span></div>
-  <div class="campaign-hud__actions">
-    <label>关卡 <select data-campaign-select aria-label="选择已解锁关卡"></select></label>
-    <button type="button" data-campaign-retry>重试</button>
-    <button type="button" data-campaign-next>下一关</button>
+const hud = document.createElement('aside');
+hud.className = 'campaign-hud';
+hud.setAttribute('aria-label', '主线关卡');
+hud.innerHTML = `
+  <select data-campaign-select aria-label="选择主线关卡"></select>
+  <div class="campaign-summary">
+    <span data-campaign-progress></span>
+    <span data-campaign-message role="status" aria-live="polite"></span>
+    <progress data-campaign-bar max="120" value="0" aria-label="主线通关数"></progress>
   </div>
+  <button type="button" data-campaign-retry>重载</button>
+  <button type="button" data-campaign-next>下一关</button>
 `;
-main?.insertBefore(campaignHud, canvas);
+main.insertBefore(hud, canvas);
 
-const campaignTitle = campaignHud.querySelector('[data-campaign-title]');
-const campaignLevel = campaignHud.querySelector('[data-campaign-level]');
-const campaignChapter = campaignHud.querySelector('[data-campaign-chapter]');
-const campaignDifficulty = campaignHud.querySelector('[data-campaign-difficulty]');
-const campaignTimer = campaignHud.querySelector('[data-campaign-timer]');
-const campaignMission = campaignHud.querySelector('[data-campaign-mission]');
-const campaignRule = campaignHud.querySelector('[data-campaign-rule]');
-const campaignBar = campaignHud.querySelector('[data-campaign-bar]');
-const campaignProgress = campaignHud.querySelector('[data-campaign-progress]');
-const campaignMessage = campaignHud.querySelector('[data-campaign-message]');
-const campaignSelect = campaignHud.querySelector('[data-campaign-select]');
-const campaignRetry = campaignHud.querySelector('[data-campaign-retry]');
-const campaignNext = campaignHud.querySelector('[data-campaign-next]');
-let campaignMessageTimer;
-let campaign;
+const campaignSelect = hud.querySelector('[data-campaign-select]');
+const campaignRetry = hud.querySelector('[data-campaign-retry]');
+const campaignNext = hud.querySelector('[data-campaign-next]');
+const campaignProgress = hud.querySelector('[data-campaign-progress]');
+const campaignMessage = hud.querySelector('[data-campaign-message]');
+const campaignBar = hud.querySelector('[data-campaign-bar]');
+const options = [];
+for (let chapter = 0; chapter < 12; chapter++) {
+  const group = document.createElement('optgroup');
+  group.label = `${chapter * 10 + 1}–${chapter * 10 + 10} 关`;
+  for (let n = chapter * 10 + 1; n <= chapter * 10 + 10; n++) {
+    options[n] = new Option(`第 ${n} 关`, String(n));
+    group.append(options[n]);
+  }
+  campaignSelect.append(group);
+}
 
 function navigateToLevel(level) {
   const url = new URL(window.location.href);
@@ -92,65 +89,46 @@ function navigateToLevel(level) {
   window.location.assign(url.href);
 }
 
-function renderCampaign(snapshot = campaign?.snapshot) {
-  if (!snapshot) return;
-  const { config, currentLevel, highestLevel, completed, streak, roundWins, status: campaignStatus } = snapshot;
-  campaignTitle.textContent = config.gameLevel.name;
-  campaignLevel.textContent = `${currentLevel} / ${CAMPAIGN_LEVELS}`;
-  campaignChapter.textContent = `章节 ${config.chapter}/12`;
-  campaignDifficulty.textContent = `${config.difficulty} · 强度 ${config.intensity.toFixed(1)}`;
-  campaignTimer.textContent = campaignStatus === 'playing' ? `剩余 ${Math.ceil(campaign.timeRemaining)}s` : `限时 ${config.timeLimit}s`;
-  campaignMission.textContent = `任务：${config.mission} · 回合 ${Math.min(roundWins, config.winsRequired)}/${config.winsRequired}`;
-  campaignRule.textContent = `目标：${config.objective}`;
-  campaignBar.style.width = `${Math.min(100, (completed / CAMPAIGN_LEVELS) * 100)}%`;
-  campaignBar.setAttribute('aria-label', `已完成 ${completed} / ${CAMPAIGN_LEVELS} 关`);
-  campaignBar.parentElement.title = `已完成 ${completed} / ${CAMPAIGN_LEVELS} 关`;
-  campaignSelect.innerHTML = '';
-  const unlocked = Math.min(CAMPAIGN_LEVELS, Math.max(1, highestLevel));
-  for (let level = 1; level <= unlocked; level += 1) {
-    const option = document.createElement('option');
-    option.value = String(level);
-    option.textContent = `第 ${level} 关`;
-    option.selected = level === currentLevel;
-    campaignSelect.append(option);
-  }
-  campaignProgress.textContent = `完成 ${completed}/${CAMPAIGN_LEVELS} · 连胜 ${streak}`;
-  campaignNext.disabled = campaignStatus !== 'won' || currentLevel >= CAMPAIGN_LEVELS;
-  campaignRetry.disabled = campaignStatus === 'playing';
-  campaignHud.dataset.state = campaignStatus;
-}
-
-function showCampaignMessage(message) {
-  if (!message) return;
-  campaignMessage.textContent = message;
-  clearTimeout(campaignMessageTimer);
-  campaignMessageTimer = window.setTimeout(() => {
-    campaignMessage.textContent = '';
-  }, 5200);
-}
-
-campaign = createCampaign(id, {
+const campaign = createCampaign(id, {
   onChange(snapshot) {
-    renderCampaign(snapshot);
-    showCampaignMessage(snapshot.message);
-  },
+    const { stage, completed, status: phase, streak, stored, bonus } = snapshot;
+    globalThis.__portfolioCampaign = snapshot;
+    hud.dataset.state = phase;
+    const won = phase === 'won' || phase === 'complete';
+    const cleared = new Set(completed);
+    options.forEach((option, n) => { option.textContent = `第 ${n} 关${cleared.has(n) ? ' ✓' : ''}`; });
+    campaignSelect.value = String(stage);
+    campaignSelect.hidden = bonus;
+    campaignProgress.textContent = bonus ? `加赛 ${stage - CAMPAIGN_LEVELS}` : `完成 ${completed.length}/${CAMPAIGN_LEVELS}`;
+    campaignBar.value = completed.length;
+    campaignMessage.textContent = !stored ? '进度仅本页有效'
+      : phase === 'complete' ? '主线全通' : won ? '过关！' : phase === 'lost' ? '再试一次'
+      : bonus ? '独立计分' : cleared.has(stage) ? '已通过' : streak ? `连胜 ${streak}` : phase === 'playing' ? '进行中' : '待开始';
+    campaignRetry.textContent = bonus ? '回主线' : '重载';
+    campaignRetry.title = bonus ? '返回主线第 120 关' : '重新加载当前关卡，保留已保存的进度';
+    campaignNext.disabled = bonus || (!won && !cleared.has(stage)) || completed.length === CAMPAIGN_LEVELS;
+    campaignNext.textContent = stage === CAMPAIGN_LEVELS && completed.length < CAMPAIGN_LEVELS ? '补关' : '下一关';
+  }
 });
-renderCampaign();
-globalThis.__portfolioCampaign = campaign.snapshot;
-globalThis.__PORTFOLIO_LEVEL = campaign.config.level;
-globalThis.__PORTFOLIO_DIFFICULTY = campaign.config.intensity;
-globalThis.__PORTFOLIO_LEVEL_CONFIG = campaign.config.gameLevel;
-
-// Give procedural games a stable, level-specific layout without changing their rules.
-let randomSeed = campaign.config.seed >>> 0;
-Math.random = () => {
-  randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0;
-  return randomSeed / 4294967296;
+Object.defineProperty(globalThis.tt, 'stage', { get: () => campaign.stage });
+tt.startStage = level => {
+  const previous = campaign.stage;
+  campaign.start(level);
+  if (campaign.stage !== previous) {
+    const url = new URL(location.href);
+    url.searchParams.set('level', String(campaign.stage));
+    history.replaceState(history.state, '', url.href);
+  }
 };
-
+tt.finishStage = (won, level) => campaign.finish(won, level);
 campaignSelect.addEventListener('change', () => navigateToLevel(Number(campaignSelect.value)));
-campaignRetry.addEventListener('click', () => navigateToLevel(campaign.state.currentLevel));
-campaignNext.addEventListener('click', () => navigateToLevel(Math.min(CAMPAIGN_LEVELS, campaign.state.currentLevel + 1)));
+campaignRetry.addEventListener('click', () => navigateToLevel(Math.min(CAMPAIGN_LEVELS, campaign.stage)));
+campaignNext.addEventListener('click', () => {
+  const next = campaign.stage === CAMPAIGN_LEVELS
+    ? options.findIndex((option, i) => option && !campaign.snapshot.completed.includes(i))
+    : campaign.stage + 1;
+  if (next > 0 && next <= CAMPAIGN_LEVELS) navigateToLevel(next);
+});
 
 const activePointers = new Map();
 
@@ -169,7 +147,6 @@ canvas.addEventListener('pointerdown', event => {
   if (event.button !== 0) return;
   event.preventDefault();
   canvas.setPointerCapture(event.pointerId);
-  campaign.start();
   dispatchPointer(event, 'start');
 });
 
@@ -179,80 +156,12 @@ for (const [name, phase] of [['pointermove', 'move'], ['pointerup', 'end'], ['po
   });
 }
 
-window.addEventListener('keydown', event => {
-  if (!['INPUT', 'SELECT', 'BUTTON'].includes(document.activeElement?.tagName)) campaign.start();
-});
-
 new ResizeObserver(() => callbacks.resize.forEach(callback => callback(viewport()))).observe(canvas);
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) activePointers.clear();
   callbacks[document.hidden ? 'hide' : 'show'].forEach(callback => callback());
 });
-
-function readSignal(value, depth = 0) {
-  if (depth > 4 || value === null || value === undefined) return null;
-  if (typeof value === 'string') {
-    const match = value.match(/\{[\s\S]*\}/);
-    if (match) {
-      try {
-        const parsed = JSON.parse(match[0]);
-        return readSignal(parsed, depth + 1);
-      } catch {
-        // Continue with the plain text signal below.
-      }
-    }
-    const normalized = value.toLowerCase();
-    if (/\b(won|win|success|complete|finished|passed|victory)\b|胜利|通关|完成/.test(normalized)) return 'win';
-    if (/\b(lost|lose|failed|gameover|timeout|wrecked|stuck)\b|失败|超时|卡死/.test(normalized)) return 'loss';
-    return null;
-  }
-  if (typeof value !== 'object') return null;
-  const positiveKeys = new Set(['passed', 'won', 'success', 'finished', 'complete', 'completed', 'finish', 'solved']);
-  const negativeKeys = new Set(['failure', 'failed', 'lost', 'wrecked', 'stuck', 'timeout']);
-  for (const [key, child] of Object.entries(value)) {
-    const normalizedKey = key.toLowerCase();
-    if (positiveKeys.has(normalizedKey) && child === true) return 'win';
-    if (negativeKeys.has(normalizedKey) && child === true) return 'loss';
-    if (['event', 'phase', 'status', 'result', 'outcome', 'screen', 'state', 'type'].includes(normalizedKey)) {
-      const signal = readSignal(child, depth + 1);
-      if (signal) return signal;
-    }
-    if (typeof child === 'object') {
-      const signal = readSignal(child, depth + 1);
-      if (signal) return signal;
-    }
-  }
-  return null;
-}
-
-let lastSignal = '';
-let lastSignalAt = 0;
-function inspectConsole(args) {
-  const signal = args.map((value) => readSignal(value)).find(Boolean);
-  if (!signal) return;
-  const now = Date.now();
-  const key = `${signal}:${args.map(String).join('|').slice(0, 240)}`;
-  if (key === lastSignal && now - lastSignalAt < 900) return;
-  lastSignal = key;
-  lastSignalAt = now;
-  if (signal === 'win') campaign.handleWin('game-event');
-  else campaign.handleLoss('game-event');
-}
-
-for (const method of ['log', 'info', 'debug']) {
-  const original = console[method];
-  if (typeof original !== 'function') continue;
-  console[method] = (...args) => {
-    original.apply(console, args);
-    inspectConsole(args);
-  };
-}
-
-window.setInterval(() => {
-  campaign.tick();
-  renderCampaign();
-}, 500);
 
 try {
   await import(new URL(`${id}/game.js`, import.meta.url).href);

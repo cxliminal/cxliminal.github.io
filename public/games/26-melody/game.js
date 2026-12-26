@@ -61,7 +61,9 @@ var require_score = __commonJS({
         const j = pick(i + 1);
         [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
       }
-      const positions = candidates.slice(0, active).sort((a, b) => a - b);
+      // Introduce both directions at each position before increasing the distance.
+      const positions = chapter === 0 ? [[1, 0, 2][Math.floor(part / 2) % 3]] :
+        candidates.slice(0, active).sort((a, b) => a - b);
       const answer = target.map((n) => n + shift);
       const initial = answer.slice();
       const offsets = target.map(() => 0);
@@ -79,7 +81,9 @@ var require_score = __commonJS({
         }
         const other = index + d;
         knobs[index] = style !== "single" && other < length ? [other, direction] : [];
-        offsets[index] = (pick(2) ? 1 : -1) * (1 + pick(range));
+        offsets[index] = chapter === 0 ? (part % 2 ? 1 : -1) * (1 + Math.floor(part / 6)) :
+          (pick(2) ? 1 : -1) * (1 + pick(range));
+        if (style === "alternating" && part >= 7 && k === 0) offsets[index] += 2 * Math.sign(offsets[index]);
       });
       if (id === 1) {
         return {
@@ -573,7 +577,7 @@ function readSave() {
   return { id: valid(data.id) ? data.id : 1, draft: data.draft || null, best, assisted: data.assisted !== false };
 }
 var save = readSave();
-var portfolioMelodyLevel = Math.max(1, Math.min(150, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
+var portfolioMelodyLevel = tt.stage;
 if (save.id !== portfolioMelodyLevel) {
   save.id = portfolioMelodyLevel;
   save.draft = null;
@@ -607,6 +611,7 @@ function draft() {
   persist();
 }
 function enter(id, resume) {
+  tt.startStage(id);
   const level = makeLevel(id), cached = resume && save.draft;
   const valid = cached && cached.id === id && Array.isArray(cached.notes) && cached.notes.length === level.target.length && cached.notes.every((p) => Number.isInteger(p) && p >= 30 && p <= 100) && Number.isInteger(cached.moves) && cached.moves >= 0 && Number.isInteger(cached.selected) && level.knobs[cached.selected] != null;
   Object.assign(state, {
@@ -683,6 +688,7 @@ function action(id) {
     else {
       voice.stop();
       state.screen = "result";
+      tt.finishStage(true, l.id);
       save.best[l.id] = Math.min(save.best[l.id] || Infinity, state.moves);
       const next = l.id < 150 ? l.id + 1 : Array.from({ length: 150 }, (_, i) => i + 1).find((n) => !save.best[n]) || 150;
       save.id = next;

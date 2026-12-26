@@ -1,7 +1,8 @@
+import { syncPackingProgress } from '../campaign.js';
 import { cargoIllustration } from './camping-art.mjs?v=gear-4';
 import { createGameAudio } from './camping-audio.mjs?v=settings-6';
-import { createCampaignSave, freshRound } from './campaign-save.mjs?v=progress-10';
-import { CHAPTERS, LEVELS } from './levels.mjs?v=chapter-9';
+import { createCampaignSave, freshRound } from './campaign-save.mjs?v=progress-11';
+import { CHAPTERS, LEVELS } from './levels.mjs?v=chapter-10';
 import { suggestMove } from './packing-assist.mjs?v=assist-7';
 import { boardSize, footprint, placementError, shape } from './packing.mjs?v=guide-6';
 import { createTutorial } from './tutorial.mjs?v=chapter-9';
@@ -26,27 +27,22 @@ const assistControls = {
 const assistBudget = { hint: 3, auto: 2 };
 const boardKeys = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const campaignSave = createCampaignSave(LEVELS);
-let clearedCount = campaignSave.getClearedCount();
-const isUnlocked = (index) => Number.isInteger(index) && index >= 0 && index < LEVELS.length && index <= clearedCount;
-const frontier = () => Math.min(clearedCount, LEVELS.length - 1);
+let cleared = campaignSave.clearedLevels();
+const validStage = index => Number.isInteger(index) && index >= 0 && index < LEVELS.length;
+const nextUnplayed = () => {
+  for (let step = 1; step <= LEVELS.length; step++) {
+    const index = (levelIndex + step) % LEVELS.length;
+    if (!cleared.has(index)) return index;
+  }
+  return -1;
+};
 const loadedCount = (round) => Object.values(round.states).filter(({ x }) => x !== null).length;
 
 const savedLevel = campaignSave.getActiveLevel();
 const requested = Number(new URLSearchParams(location.search).get('level')) - 1;
-let levelIndex = isUnlocked(savedLevel) ? savedLevel : frontier();
-if (isUnlocked(requested)) levelIndex = requested;
+let levelIndex = validStage(requested) ? requested : savedLevel;
 let { round: activeRound, suggestion } = loadSnapshot(levelIndex);
-if (loadedCount(activeRound) === LEVELS[levelIndex].pieces.length) {
-  if (levelIndex === clearedCount) clearedCount = campaignSave.markCleared(levelIndex);
-  if (levelIndex === savedLevel && clearedCount < LEVELS.length) {
-    levelIndex = frontier();
-    ({ round: activeRound, suggestion } = loadSnapshot(levelIndex));
-  } else if (levelIndex !== savedLevel) {
-    activeRound = freshRound(LEVELS[levelIndex]);
-    suggestion = null;
-    persistRound();
-  }
-}
+if (loadedCount(activeRound) === LEVELS[levelIndex].pieces.length) cleared = campaignSave.markCleared(levelIndex);
 let drag = null;
 let tapPreview = null;
 let winTimer = null;
@@ -163,13 +159,11 @@ function renderChapter(chapterIndex) {
   for (let index = 0; index < LEVELS.length; index += 1) {
     const inChapter = index >= start && index < end;
     const button = buttons[index];
-    const done = index < clearedCount;
-    const unlocked = isUnlocked(index);
-    const state = done ? '已通关' : unlocked ? '可挑战' : '待解锁';
+    const done = cleared.has(index);
+    const state = done ? '已通关' : '可挑战';
     button.hidden = !inChapter;
-    button.disabled = !unlocked;
     button.classList.toggle('is-complete', done);
-    button.dataset.state = done ? 'completed' : unlocked ? 'available' : 'locked';
+    button.dataset.state = done ? 'completed' : 'available';
     button.querySelector('.level-tile-state').textContent = state;
     button.setAttribute('aria-label', `第 ${index + 1} 关 ${LEVELS[index].name}，${state}`);
     if (inChapter && done) complete += 1;
@@ -182,13 +176,14 @@ function activeChapter() {
 }
 
 function renderCampaignProgress(chapterIndex = activeChapter()) {
-  element('previous-stage').disabled = !isUnlocked(levelIndex - 1);
-  element('next-stage').disabled = !isUnlocked(levelIndex + 1);
+  syncPackingProgress(levelIndex + 1, cleared);
+  element('previous-stage').disabled = !validStage(levelIndex - 1);
+  element('next-stage').disabled = !validStage(levelIndex + 1);
   renderChapter(chapterIndex);
 }
 
 function syncCampaignProgress() {
-  clearedCount = Math.max(clearedCount, campaignSave.getClearedCount());
+  cleared = campaignSave.clearedLevels();
 }
 
 function renderBoard() {
@@ -380,7 +375,7 @@ function renderLevel() {
 
 function goTo(index, restartRound = false) {
   syncCampaignProgress();
-  if (!isUnlocked(index)) return;
+  if (!validStage(index)) return;
   levelVisit += 1;
   if (drag) releaseDrag();
   clearTimeout(winTimer);
@@ -391,8 +386,8 @@ function goTo(index, restartRound = false) {
   if (index !== levelIndex) ({ round: activeRound, suggestion } = loadSnapshot(index));
   levelIndex = index;
   const wasSolved = loadedCount(activeRound) === level().pieces.length;
-  if (wasSolved && index === clearedCount) clearedCount = campaignSave.markCleared(index);
-  if (restartRound || (index < clearedCount && wasSolved)) {
+  if (wasSolved) cleared = campaignSave.markCleared(index);
+  if (restartRound || wasSolved) {
     activeRound = freshRound(level());
     suggestion = null;
     persistRound();
@@ -418,12 +413,13 @@ function completeRound() {
 }
 
 function renderWin() {
-  const allClear = clearedCount === LEVELS.length;
+  const allClear = cleared.size === LEVELS.length;
   element('win-title').textContent = allClear ? `${LEVELS.length} 关全部装好！` : '车门关上了！';
   element('win-text').textContent = allClear ? '最后一件也有了自己的位置。' : `第 ${levelIndex + 1} 关 · ${level().name}`;
   const nextButton = element('next-level');
   nextButton.hidden = allClear;
-  nextButton.textContent = clearedCount === levelIndex + 1 ? '下一关' : `去第 ${clearedCount + 1} 关`;
+  const next = nextUnplayed();
+  nextButton.textContent = next === levelIndex + 1 ? '下一关' : `去第 ${next + 1} 关`;
 }
 
 function showWin() {
@@ -454,7 +450,7 @@ function commit(id, placement, effect = 'place') {
   persistRound();
   const solved = loadedCount(round) === level().pieces.length;
   if (solved && !wasSolved) {
-    clearedCount = Math.max(clearedCount, campaignSave.markCleared(levelIndex));
+    cleared = campaignSave.markCleared(levelIndex);
     renderCampaignProgress();
   }
   setStatus();
@@ -748,7 +744,7 @@ element('previous-stage').addEventListener('click', () => goTo(levelIndex - 1));
 element('next-stage').addEventListener('click', () => goTo(levelIndex + 1));
 element('next-level').addEventListener('click', () => {
   syncCampaignProgress();
-  goTo(clearedCount);
+  goTo(nextUnplayed());
 });
 element('open-level-chooser').addEventListener('click', () => {
   if (drag || winTimer !== null) return;
@@ -793,4 +789,4 @@ syncAssistBudget();
 persistActiveLevel();
 renderNav();
 renderLevel();
-if (clearedCount === LEVELS.length && loadedCount(current()) === level().pieces.length) showWin();
+if (loadedCount(current()) === level().pieces.length) showWin();

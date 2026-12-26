@@ -1,200 +1,105 @@
-import { getGameLevel, TOTAL_LEVELS } from './level-data.js';
-
-export const CAMPAIGN_LEVELS = TOTAL_LEVELS;
-
-const STORAGE_PREFIX = 'portfolio.campaign.';
-const CHAPTERS = [
-  '初见手感',
-  '节奏成形',
-  '读秒与预判',
-  '空间意识',
-  '组合操作',
-  '反应进阶',
-  '资源取舍',
-  '连续决策',
-  '极限路线',
-  '大师试炼',
-  '变式挑战',
-  '终局长线',
-];
-const DIFFICULTIES = [
-  [20, '热身'],
-  [40, '进阶'],
-  [60, '挑战'],
-  [80, '高压'],
-  [100, '专家'],
-  [110, '大师'],
-  [CAMPAIGN_LEVELS, '终极'],
-];
-
-function clampLevel(level) {
-  const numeric = Number(level);
-  return Number.isFinite(numeric)
-    ? Math.min(CAMPAIGN_LEVELS, Math.max(1, Math.floor(numeric)))
-    : 1;
+export const CAMPAIGN_LEVELS = 120;
+const storageKey = id => 'portfolio.campaign.' + id;
+function int(value) {
+  const n = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : value;
+  return Number.isSafeInteger(n) && n >= 0 ? n : 0;
 }
 
-export function levelConfig(level, gameId = '02-tower') {
-  const currentLevel = clampLevel(level);
-  const chapterIndex = Math.floor((currentLevel - 1) / 10);
-  const difficulty = DIFFICULTIES.find(([lastLevel]) => currentLevel <= lastLevel)?.[1] ?? '终极';
-  const winsRequired = currentLevel <= 40 ? 1 : currentLevel <= 80 ? 2 : currentLevel <= 110 ? 3 : 4;
-  const baseTimeLimit = Math.round(150 - ((currentLevel - 1) / (CAMPAIGN_LEVELS - 1)) * 72);
-  const intensity = Number((1 + ((currentLevel - 1) / (CAMPAIGN_LEVELS - 1)) * 2.4).toFixed(2));
-  const gameLevel = getGameLevel(gameId, currentLevel);
+function read(id) {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(storageKey(id))); } catch {}
+  const completed = Array.isArray(saved?.completed)
+    ? [...new Set(saved.completed.map(int).filter(n => n > 0 && n <= CAMPAIGN_LEVELS))].sort((a, b) => a - b)
+    : Array.from({ length: Math.min(CAMPAIGN_LEVELS, typeof saved?.completed === 'number' ? int(saved.completed) : 0) },
+        (_, i) => i + 1);
+  const highestLevel = Math.min(CAMPAIGN_LEVELS, Math.max(1, int(saved?.highestLevel), (completed.at(-1) || 0) + 1));
+  const currentLevel = Math.min(CAMPAIGN_LEVELS, int(saved?.currentLevel) || highestLevel);
   return {
-    level: currentLevel,
-    chapter: chapterIndex + 1,
-    chapterName: CHAPTERS[chapterIndex],
-    difficulty,
-    winsRequired,
-    timeLimit: Math.round(baseTimeLimit * gameLevel.timeMultiplier),
-    intensity,
-    gameLevel,
-    mission: gameLevel.mission,
-    objective: gameLevel.objective,
-    modifier: gameLevel.modifier,
-    seed: gameLevel.seed,
-  };
-}
-
-function freshState(level = 1) {
-  const currentLevel = clampLevel(level);
-  return {
-    currentLevel,
-    highestLevel: currentLevel,
-    completed: [],
-    attempts: 0,
-    streak: 0,
-    bestStreak: 0,
-    roundWins: 0,
+    currentLevel, highestLevel: Math.max(highestLevel, currentLevel), completed,
+    streak: Math.max(0, int(saved?.streak)), bestStreak: Math.max(int(saved?.streak), int(saved?.bestStreak)),
+    attempts: Math.max(0, int(saved?.attempts)), lastPlayedAt: Math.max(0, int(saved?.lastPlayedAt)),
     status: 'idle',
-    startedAt: 0,
-    lastPlayedAt: 0,
   };
 }
 
-function readState(id) {
+function save(id, state) {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_PREFIX + id) || 'null');
-    if (!saved || typeof saved !== 'object') return freshState();
-    const completed = Array.isArray(saved.completed)
-      ? [...new Set(saved.completed.map(Number).filter((level) => Number.isInteger(level) && level >= 1 && level <= CAMPAIGN_LEVELS))].sort((a, b) => a - b)
-      : [];
-    const highestLevel = Math.min(CAMPAIGN_LEVELS, Math.max(1, Number(saved.highestLevel) || 1));
-    return {
-      currentLevel: clampLevel(saved.currentLevel || highestLevel),
-      highestLevel,
-      completed,
-      attempts: Math.max(0, Number(saved.attempts) || 0),
-      streak: Math.max(0, Number(saved.streak) || 0),
-      bestStreak: Math.max(0, Number(saved.bestStreak) || 0),
-      roundWins: Math.max(0, Number(saved.roundWins) || 0),
-      status: ['idle', 'playing', 'won', 'lost', 'complete'].includes(saved.status) ? saved.status : 'idle',
-      startedAt: Number(saved.startedAt) || 0,
-      lastPlayedAt: Number(saved.lastPlayedAt) || 0,
-    };
-  } catch {
-    return freshState();
-  }
-}
-
-function persist(id, state) {
-  try {
-    localStorage.setItem(STORAGE_PREFIX + id, JSON.stringify(state));
-  } catch {
-    // Gameplay remains available when local storage is blocked or full.
-  }
-}
-
-function cloneState(state) {
-  return { ...state, completed: [...state.completed] };
+    // Two tabs can finish different puzzles. Keep both wins without copying transient attempt state.
+    const previous = read(id);
+    state.completed = [...new Set([...state.completed, ...previous.completed])].sort((a, b) => a - b);
+    state.highestLevel = Math.max(previous.highestLevel, state.highestLevel);
+    state.bestStreak = Math.max(previous.bestStreak, state.bestStreak);
+    localStorage.setItem(storageKey(id), JSON.stringify(state));
+    return true;
+  } catch { return false; }
 }
 
 export function getCampaignSummary(id) {
-  const state = readState(id);
-  return {
-    currentLevel: state.currentLevel,
-    highestLevel: state.highestLevel,
-    completed: state.completed.length,
-    streak: state.streak,
-    bestStreak: state.bestStreak,
-  };
+  const { currentLevel, highestLevel, completed, streak, bestStreak } = read(id);
+  return { currentLevel, highestLevel, completed: completed.length, streak, bestStreak };
 }
 
-export function createCampaign(id, { onChange } = {}) {
-  const requestedLevel = new URLSearchParams(window.location.search).get('level');
-  const state = readState(id);
-  const storedLevel = state.currentLevel;
-  state.currentLevel = Math.min(CAMPAIGN_LEVELS, Math.max(1, Math.min(clampLevel(requestedLevel || state.currentLevel), state.highestLevel + 1)));
-  if (state.currentLevel !== storedLevel) state.roundWins = 0;
-  state.status = 'idle';
-  let signalCooldownUntil = 0;
+// Packing saves each puzzle under its original zero-based key. The common HUD is one-based.
+export function syncPackingProgress(currentLevel, cleared) {
+  const id = '01-packing';
+  const completed = Array.from(cleared, index => index + 1).filter(n => n >= 1 && n <= CAMPAIGN_LEVELS);
+  const state = read(id);
+  const added = completed.filter(n => !state.completed.includes(n)).length;
+  state.streak += added;
+  save(id, { ...state, currentLevel, completed,
+    highestLevel: Math.max(currentLevel, ...completed), lastPlayedAt: Date.now(),
+    bestStreak: Math.max(state.bestStreak, state.streak) });
+}
 
+// Games report their own result. A chapter is never completed by logging text or by a menu transition.
+export function createCampaign(id, { onChange, requested = new URLSearchParams(location.search).get('level') } = {}) {
+  const state = read(id);
+  const maxStage = Number.parseInt(id, 10) >= 21 ? 150 : CAMPAIGN_LEVELS;
+  const valid = n => int(n) > 0 && int(n) <= maxStage;
+  let stage = valid(requested) ? int(requested) : state.currentLevel;
+  let stored = true;
+  function emit() {
+    if (stage <= CAMPAIGN_LEVELS) {
+      state.currentLevel = stage;
+      state.highestLevel = Math.max(state.highestLevel, stage);
+    }
+    state.lastPlayedAt = Date.now();
+    stored = save(id, state);
+    onChange?.(campaign.snapshot);
+  }
   const campaign = {
     id,
-    state,
-    get config() {
-      return levelConfig(state.currentLevel, id);
-    },
+    get stage() { return stage; },
     get snapshot() {
-      return { ...cloneState(state), config: levelConfig(state.currentLevel, id) };
+      return { ...state, completed: [...state.completed], stage, stored, bonus: stage > CAMPAIGN_LEVELS };
     },
-    get timeRemaining() {
-      const config = levelConfig(state.currentLevel, id);
-      if (!state.startedAt || state.status !== 'playing') return config.timeLimit;
-      return Math.max(0, config.timeLimit - (Date.now() - state.startedAt) / 1000);
-    },
-    emit() {
-      persist(id, state);
-      onChange?.(campaign.snapshot);
-    },
-    start() {
-      if (state.status === 'playing') return;
-      if (state.status === 'complete' || (state.status === 'won' && state.roundWins >= levelConfig(state.currentLevel, id).winsRequired)) return;
+    start(level = stage) {
+      if (!valid(level)) return;
+      if (state.status === 'playing' && stage === level) return;
+      stage = int(level);
+      state.attempts++;
       state.status = 'playing';
-      state.attempts += 1;
-      state.startedAt = Date.now();
-      state.lastPlayedAt = state.startedAt;
-      campaign.emit();
+      emit();
     },
-    handleWin(source = 'game') {
-      const now = Date.now();
-      const config = levelConfig(state.currentLevel, id);
-      if (now < signalCooldownUntil || state.status === 'complete' || (state.status === 'won' && state.roundWins >= config.winsRequired)) return false;
-      signalCooldownUntil = now + 850;
-      if (state.status !== 'playing') campaign.start();
-      state.roundWins += 1;
-      if (state.roundWins < config.winsRequired) {
-        state.status = 'won';
-        campaign.emit();
-        onChange?.({ ...campaign.snapshot, message: `回合达成 ${state.roundWins}/${config.winsRequired}，再完成一次即可过关。`, source });
-        return false;
+    finish(won, level = stage) {
+      if (!valid(level) || typeof won !== 'boolean' || int(level) !== stage) return false;
+      if (state.status !== 'playing') return false;
+      if (won) {
+        if (stage <= CAMPAIGN_LEVELS && !state.completed.includes(stage)) {
+          state.completed.push(stage);
+          state.streak++;
+          state.bestStreak = Math.max(state.bestStreak, state.streak);
+          state.highestLevel = Math.max(state.highestLevel, Math.min(CAMPAIGN_LEVELS, stage + 1));
+        }
+        state.status = stage <= CAMPAIGN_LEVELS && state.completed.length === CAMPAIGN_LEVELS ? 'complete' : 'won';
+      } else {
+        state.status = 'lost';
+        state.streak = 0;
       }
-      state.status = state.currentLevel === CAMPAIGN_LEVELS ? 'complete' : 'won';
-      if (!state.completed.includes(state.currentLevel)) state.completed.push(state.currentLevel);
-      state.completed.sort((a, b) => a - b);
-      state.highestLevel = Math.max(state.highestLevel, Math.min(CAMPAIGN_LEVELS, state.currentLevel + 1));
-      state.streak += 1;
-      state.bestStreak = Math.max(state.bestStreak, state.streak);
-      state.lastPlayedAt = now;
-      campaign.emit();
+      emit();
       return true;
-    },
-    handleLoss(source = 'game') {
-      if (state.status === 'won' || state.status === 'complete') return;
-      state.status = 'lost';
-      state.streak = 0;
-      state.roundWins = 0;
-      state.lastPlayedAt = Date.now();
-      campaign.emit();
-      onChange?.({ ...campaign.snapshot, message: source === 'timeout' ? '时间到，调整策略后再试一次。' : '这一回合没过关，再试一次。', source });
-    },
-    tick() {
-      if (state.status === 'playing' && campaign.timeRemaining <= 0) campaign.handleLoss('timeout');
-    },
+    }
   };
-
-  campaign.emit();
+  emit();
   return campaign;
 }

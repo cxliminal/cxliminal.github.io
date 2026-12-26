@@ -1,3 +1,4 @@
+import { riverStage } from "../stages/workshop.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -16,16 +17,7 @@ var require_voyage = __commonJS({
     var RAFT_RADIUS = 3;
     var PADDLE = 24;
     var SAIL_MS2 = 1120;
-    var REACHES2 = [
-      { name: "芦苇入口", flow: 12, gate: [62, 10], shoals: [[34, 11, 0.47, 0.73]] },
-      { name: "白鹭浅湾", flow: 17, gate: [55, 9], shoals: [[78, 11, 0.5, 0.78], [33, 8, 0.36, 0.65]] },
-      { name: "石脊折流", flow: -12, gate: [67, 9], shoals: [[43, 10, 0.41, 0.75]] },
-      { name: "长苇回弯", flow: -20, gate: [47, 8], shoals: [[74, 9, 0.49, 0.74], [24, 8, 0.63, 0.84]] },
-      { name: "落日沙洲", flow: 7, gate: [78, 9], shoals: [[44, 8, 0.36, 0.63], [25, 10, 0.62, 0.84]] },
-      { name: "双沙夹道", flow: -15, gate: [39, 8], shoals: [[79, 9, 0.44, 0.73], [25, 9, 0.49, 0.79]] },
-      { name: "芦花滩", flow: 19, gate: [58, 8], shoals: [[29, 9, 0.35, 0.62], [77, 9, 0.52, 0.81]] },
-      { name: "归湾渡口", flow: -9, gate: [49, 9], shoals: [[66, 9, 0.47, 0.78], [24, 7, 0.61, 0.83]] }
-    ];
+    var REACHES2 = [];
     function clamp2(value, low, high) {
       return Math.min(high, Math.max(low, value));
     }
@@ -366,19 +358,8 @@ var {
   arrive,
   scoreOf
 } = require_voyage();
-var portfolioRiverLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-var baseRiverReaches = REACHES.slice();
-for (var riverIndex = REACHES.length; riverIndex < 120; riverIndex += 1) {
-  var riverSeed = portfolioRiverLevel.layout?.[riverIndex % (portfolioRiverLevel.layout?.length || 1)] || riverIndex;
-  var riverBase = baseRiverReaches[riverIndex % baseRiverReaches.length];
-  REACHES.push({
-    ...riverBase,
-    name: `独立河段 ${String(riverIndex + 1).padStart(3, "0")}`,
-    flow: Math.max(-24, Math.min(24, riverBase.flow + (riverSeed % 9) - 4)),
-    gate: [Math.max(18, Math.min(82, riverBase.gate[0] + (riverSeed % 11) - 5)), Math.max(6, riverBase.gate[1] - (riverIndex % 3))],
-    shoals: riverBase.shoals.map(([center, radius, near, far], index) => [Math.max(12, Math.min(88, center + ((riverSeed + index * 7) % 13) - 6)), Math.max(6, radius - (riverIndex % 3)), Math.max(0.2, near - (riverIndex % 4) / 100), Math.min(0.9, far + (riverIndex % 4) / 100)])
-  });
-}
+var itinerary = riverStage(tt.stage);
+REACHES.push(...itinerary.reaches);
 var { panel, oval, segment, arrow, makeScenery, river } = require_river_art();
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
@@ -451,7 +432,7 @@ function button(id, x, y, w, h, title) {
 }
 function coverScreen() {
   text("芦苇湾漂流", 194, 52, 51, INK, "center", 700, "serif");
-  text("八段河道 · 穿旗门 · 保船况", 194, 103, 17, MUTED, "center", 600);
+  text(REACHES.length + " 段河道 · 至少穿过 " + itinerary.minimum + " 道旗门", 194, 103, 17, MUTED, "center", 600);
   river(ctx, cover, scenes[0], REACHES[0], { cover: true, plans: [], x: 52, progress: 0.19 });
   const lines = ["每段点一次桨向，木筏就会出发", "横向水流会推船，沿虚线看落点", "穿金色旗门得分，绕开黄沙浅滩"];
   lines.forEach((line, index) => {
@@ -468,8 +449,8 @@ function drawHull(x, y, hull) {
 }
 function drawProgress(y, current, marks) {
   const start = 27;
-  const gap = 48;
-  segment(ctx, start, y, start + gap * 7, y, "#c0baa1", 1);
+  const gap = 336 / (REACHES.length - 1);
+  segment(ctx, start, y, start + 336, y, "#c0baa1", 1);
   for (let i = 0; i < REACHES.length; i += 1) {
     const x = start + i * gap;
     const mark = marks[i];
@@ -528,7 +509,7 @@ function playScreen() {
   text("河段 " + (voyage.reach + 1) + " / " + REACHES.length, 374, 25, 14, MUTED, "right", 600);
   drawProgress(57, voyage.reach, journal);
   panel(ctx, 16, 75, 358, 27, 11, "#e8e4cc", "#d3cbb1");
-  text("旗门 " + voyage.flags + " / " + REACHES.length, 30, 89, 14, INK, "left", 600);
+  text("旗门 " + voyage.flags + " / " + itinerary.minimum, 30, 89, 14, INK, "left", 600);
   text("船况", 366 - 76, 89, 14, INK, "left", 600);
   drawHull(324, 89, voyage.hull);
   const sailing = voyage.phase === "sailing";
@@ -555,8 +536,8 @@ function playScreen() {
 function resultScreen() {
   const finished = voyage.phase === "finished";
   const index = finished ? REACHES.length - 1 : voyage.reach;
-  text(finished ? "抵达归湾" : "木筏搁浅", 195, 48, 46, INK, "center", 700, "serif");
-  const resultLine = finished ? "八段河道全部走完" : "船况用尽 · 止步第 " + (index + 1) + " 段";
+  text(finished ? voyage.flags >= itinerary.minimum ? "抵达归湾" : "旗门不足" : "木筏搁浅", 195, 48, 46, INK, "center", 700, "serif");
+  const resultLine = finished ? "完成 " + REACHES.length + " 段 · 需要 " + itinerary.minimum + " 道旗门" : "船况用尽 · 止步第 " + (index + 1) + " 段";
   text(resultLine, 195, 92, 17, finished ? MUTED : TERRA, "center", 600);
   river(ctx, { x: 16, y: 120, w: 358, h: 247 }, scenes[index], REACHES[index], {
     x: voyage.x,
@@ -572,7 +553,7 @@ function resultScreen() {
   text("航程总分", 195, 438, 15, MUTED, "center", 600);
   text(String(scoreOf(voyage)), 195, 487, 62, INK, "center", 700, "serif");
   segment(ctx, 41, 529, 349, 529, "#cfc5a8");
-  text("旗门 " + voyage.flags + " / " + REACHES.length, 102, 551, 16, INK, "center", 700);
+  text("旗门 " + voyage.flags + " / " + itinerary.minimum, 102, 551, 16, INK, "center", 700);
   text("船况 " + voyage.hull + " / " + MAX_HULL, 287, 551, 16, INK, "center", 700);
   text("每门 100 分", 102, 575, 13, MUTED, "center");
   text("每格 40 分", 287, 575, 13, MUTED, "center");
@@ -608,6 +589,7 @@ function tick() {
       phase: voyage.phase
     });
     if (voyage.phase !== "ready") {
+      tt.finishStage(voyage.phase === "finished" && voyage.flags >= itinerary.minimum);
       log("result", {
         round: voyage.round,
         phase: voyage.phase,
@@ -624,8 +606,7 @@ function tick() {
 function activate(id) {
   if (id === "start" || id === "restart") {
     voyage = newVoyage((voyage?.round ?? 0) + 1);
-    voyage.reach = Math.min(REACHES.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || portfolioRiverLevel.level || 1) - 1));
-    voyage.x = 50 + ((portfolioRiverLevel.layout?.[0] || 0) % 7) - 3;
+    tt.startStage();
     journal = [];
     passageAtEnd = null;
     log(id, { round: voyage.round, phase: voyage.phase, reach: 1, x: voyage.x, flags: voyage.flags, hull: voyage.hull });

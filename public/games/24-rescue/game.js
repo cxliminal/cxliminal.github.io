@@ -473,7 +473,7 @@ function readSave() {
   return { version: 1, id: 1, actions: [], unit: 0, best: {} };
 }
 var save = readSave();
-var portfolioRescueLevel = Math.max(1, Math.min(levels.length, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
+var portfolioRescueLevel = tt.stage;
 if (save.id !== portfolioRescueLevel) {
   save.id = portfolioRescueLevel;
   save.actions = [];
@@ -602,7 +602,9 @@ function home() {
   poly([[306, 468], [316, 468], [312, 464]], null, mint, 2);
   line(316, 468, 312, 472, mint, 2);
   hit("continue", 16, 427, 328, 83, () => {
-    screen = s.status === "play" ? "play" : "result";
+    if (s.status !== "play") return start(L.id);
+    tt.startStage(L.id);
+    screen = "play";
     hint = "";
   });
   actionButton("levels", 16, 527, 328, 56, "航区选关", () => openMap());
@@ -630,6 +632,7 @@ function chart() {
     if (done) poly([[x + 44, y + 39], [x + 47, y + 42], [x + 53, y + 35]], null, mint, 1.8);
     hit("level" + id, x, y, 60, 52, () => {
       if (id === L.id && s.status === "play") {
+        tt.startStage(id);
         screen = "play";
         hint = "";
       } else start(id);
@@ -663,6 +666,7 @@ function manual() {
   actionButton("understood", 16, 574, 328, 43, "明白了", () => screen = back, "hot");
 }
 function start(id) {
+  tt.startStage(id);
   L = levels[id - 1];
   s = initial(L);
   unit = 0;
@@ -687,6 +691,7 @@ function act(a) {
   if (a.kind === "board") hint = "已接到旅客，请载客驶入旗站";
   if (n.status !== "play") {
     screen = "result";
+    tt.finishStage(n.status === "won", L.id);
     if (n.status === "won") save.best[L.id] = Math.min(save.best[L.id] || Infinity, n.turn);
   }
   persist();

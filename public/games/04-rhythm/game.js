@@ -1,3 +1,4 @@
+import { rhythm } from "../stages/arcade.js";
 // game.js
 (() => {
   "use strict";
@@ -6,13 +7,9 @@
   const ctx = canvas.getContext("2d");
   const W = 390;
   const CENTER = W / 2;
-  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [], intensity: 1 };
-  const baseBeats = [3e3, 3760, 4520, 5280, 6420, 7180, 7560, 8320, 9460, 10220, 10600, 11360];
-  const BEATS = baseBeats.map((beat, index) => Math.round(beat * (1 - Math.min(0.28, levelConfig.level / 480)) + ((levelConfig.layout?.[index % (levelConfig.layout?.length || 1)] || 0) * 11)));
-  const TARGET = Math.min(BEATS.length, 8 + Math.floor(levelConfig.level / 18));
+  const { beats: BEATS, target: TARGET, window: WINDOW } = rhythm(tt.stage);
   const LOOKAHEAD = 1550;
   const PERFECT = 80;
-  const WINDOW = Math.max(72, 175 - Math.floor(levelConfig.level / 3));
   const DUPLICATE_TOUCH_MS = 28;
   const END = BEATS[BEATS.length - 1] + 720;
   const C = {
@@ -87,6 +84,7 @@
     }
     if (time >= END) {
       state.phase = "result";
+      tt.finishStage(hitCount() >= TARGET);
       logState("result");
     }
   }
@@ -120,6 +118,7 @@
     if (at - lastPadTouchAt < DUPLICATE_TOUCH_MS) return;
     lastPadTouchAt = at;
     if (state.phase !== "playing") {
+      tt.startStage();
       state = newRound(state.round + 1, at);
       logState(state.round === 1 ? "start" : "replay");
       requestDraw();
@@ -209,7 +208,7 @@
     if (state.phase === "ready") {
       text("跟上节拍", 24, top + 85, 39, C.light, 800);
       rounded(290, top + 66, 76, 34, 17, "#303343", C.edge);
-      text("12 拍", 328, top + 83, 16, C.lilac, 700, "center");
+      text(BEATS.length + " 拍", 328, top + 83, 16, C.lilac, 700, "center");
       text("圆点到线时，点下方按键。", 24, top + 123, 20, C.muted, 500);
       return;
     }
@@ -282,7 +281,7 @@
     text("判定线", 295, lineY - 20, 13, C.light, 600, "center");
     if (state.phase === "ready") {
       [0.26, 0.61, 1].forEach((p) => drawNote(ridge + (lineY - ridge) * p, p, true));
-      text("命中 8 拍即可过关", CENTER, lineY + 33, 16, C.lime, 700, "center");
+      text("命中 " + TARGET + " 拍即可过关", CENTER, lineY + 33, 16, C.lime, 700, "center");
       return;
     }
     for (let i = BEATS.length - 1; i >= state.judgments.length; i--) {

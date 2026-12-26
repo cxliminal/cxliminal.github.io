@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict';
+import { verify } from './game-probe.mjs';
+
+export const arcadeRuns = [];
+arcadeRuns[2] = verify(2, '{startRound, step, startJump, canLand, floors, FLIGHT}', (g) => {
+  g.startRound();
+  for (const platform of g.floors) {
+    g.step(270);
+    let t = 270;
+    while (!g.canLand() && t < platform.period + 500) {
+      g.step(10);
+      t += 10;
+    }
+    assert(g.canLand());
+    g.startJump();
+    g.step(g.FLIGHT);
+  }
+  return g.floors;
+});
+
+arcadeRuns[3] = verify(3, '{startRound, advance, pattern, view, laneX, last:()=>lastTick, ROUND_MS}', (g, game) => {
+  g.startRound();
+  const t = g.last();
+  const pointer = (x) => ({
+    touches: [
+      {
+        identifier: 1,
+        clientX: g.view.offsetX + x * g.view.scale,
+        clientY: g.view.offsetY + g.view.railY * g.view.scale,
+      },
+    ],
+  });
+  game.touches.start(pointer(195));
+  let prev = 0;
+  for (const ball of g.pattern) {
+    assert(ball.at - prev >= 350 && ball.at <= g.ROUND_MS);
+    prev = ball.at;
+    game.time(t + ball.at - 200);
+    game.touches.move(pointer(ball.hazard ? (g.laneX(ball) > 190 ? 62 : 328) : g.laneX(ball)));
+    g.advance(t + ball.at);
+  }
+  g.advance(t + g.ROUND_MS);
+  return g.pattern;
+});
+
+arcadeRuns[4] = verify(4, '{BEATS, END, getState, advance}', (g, game) => {
+  const { x, y, width, height } = g.getState().touchZone;
+  const tap = (time) => {
+    game.time(time);
+    game.touches.start({ changedTouches: [{ clientX: x + width / 2, clientY: y + height / 2 }] });
+  };
+  tap(500);
+  for (const beat of g.BEATS) tap(500 + beat);
+  g.advance(g.END);
+  return g.BEATS;
+});
+
+arcadeRuns[5] = verify(5, '{beds,winds,gravity,aimAt,view,seed,readProbe}', (g, game) => {
+  const input = (dx, dy) => ({
+    changedTouches: [
+      {
+        identifier: 1,
+        clientX: g.view.x + (g.seed.x + dx) * g.view.scale,
+        clientY: g.view.y + (g.seed.y + dy) * g.view.scale,
+      },
+    ],
+  });
+  for (const bed of g.beds) {
+    game.touches.start(input(0, 0));
+    let best;
+    for (let dy = 38; dy <= 59; dy++) {
+      for (let dx = -64; dx <= -1; dx++) {
+        const shot = g.aimAt({ x: g.seed.x + dx, y: g.seed.y + dy });
+        if (shot.hit && (!best || Math.abs(shot.x - bed) < Math.abs(best.x - bed))) best = shot;
+      }
+    }
+    assert(best, 'no legal pull hits the active flower bed');
+    game.touches.move(input(best.pull.x, best.pull.y));
+    game.touches.end(input(best.pull.x, best.pull.y));
+    for (let i = 0; i < 40 && g.readProbe().phase === 'flight'; i++) game.frame(50);
+    assert(g.readProbe().lastLanding.hit);
+  }
+  return [g.beds, g.winds, g.gravity];
+});
+
+arcadeRuns[6] = verify(6, '{deck,drift,game,snapshot}', (g, api) => {
+  const { view, actionRect, cardRects } = g.snapshot();
+  const tap = (box) => {
+    const touch = {
+      identifier: 1,
+      clientX: view.offsetX + (box.x + box.w / 2) * view.scale,
+      clientY: view.offsetY + (box.y + box.h / 2) * view.scale,
+    };
+    api.touches.start({ touches: [touch] });
+    api.touches.end({ changedTouches: [touch] });
+  };
+  tap(actionRect);
+  const board = api.inspect().game;
+  assert(board.previewing);
+  api.timeout();
+  assert(!board.previewing);
+  const positions = [];
+  for (let i = 0; i < 6; i++) {
+    const pair = g.deck.flatMap((symbol, index) => (symbol === i ? [index] : []));
+    assert.equal(pair.length, 2);
+    board.deck.flatMap((symbol, index) => (symbol === i ? [index] : [])).forEach((j) => tap(cardRects[j]));
+    positions.push(pair);
+  }
+  return positions.sort((a, b) => a[0] - b[0]);
+});
+
+arcadeRuns[7] = verify(7, '{scramble,state,turnTile}', (g) => {
+  const initial = g.state.tiles.slice();
+  assert(g.state.litSigns.length < 3);
+  g.scramble.forEach((count, i) => {
+    for (let j = 0; j < count && g.state.phase === 'playing'; j++) g.turnTile(i);
+  });
+  return initial;
+});
+
+arcadeRuns[8] = verify(8, '{links,startRound,rotateTile,angles:()=>angles.slice()}', (g) => {
+  g.startRound();
+  const initial = g.angles();
+  for (let i = 0; i < 9; i++) {
+    const turns = (4 - g.angles()[i]) % 4;
+    for (let j = 0; j < turns; j++) g.rotateTile(i);
+  }
+  return [initial, g.links];
+});
+
+arcadeRuns[9] = verify(
+  9,
+  '{state, MODES, initial, target, limit, ratios, reserve, routeWater, reaches, activate, advanceFlow, FINISH_TIME}',
+  (g) => {
+    const gates = Object.keys(g.state.modes);
+    for (let code = 0; code < 81; code++) {
+      const modes = Object.fromEntries(gates.map((k, i) => [k, g.MODES[Math.floor(code / 3 ** i) % 3]]));
+      const turns = gates.map((k, i) => (g.MODES.indexOf(modes[k]) - g.MODES.indexOf(g.initial[i]) + 3) % 3);
+      if (turns.reduce((a, b) => a + b, 0) > g.limit) continue;
+      const flow = g.routeWater(modes);
+      if (!g.reaches.every(({ to }, i) => !(to in g.target) || flow[i] + g.reserve[to] === g.target[to])) continue;
+      assert(turns.some(Boolean));
+      turns.forEach((count, i) => {
+        for (let j = 0; j < count; j++) g.activate(gates[i]);
+      });
+      g.activate('main');
+      g.advanceFlow(g.FINISH_TIME);
+      return [g.initial, g.target, g.ratios, g.reserve];
+    }
+    assert.fail('no exact distribution in budget');
+  }
+);
+
+function solveMerge(board, goal, visited = new Set()) {
+  if (board.includes(goal)) return [];
+  const key = board.join('');
+  if (visited.has(key)) return null;
+  visited.add(key);
+  for (let i = 0; i < 16; i++) {
+    if (!board[i]) continue;
+    for (const j of [i - 4, i + 4, i % 4 !== 0 ? i - 1 : -1, i % 4 !== 3 ? i + 1 : -1]) {
+      if (board[i] !== board[j]) continue;
+      const copy = board.slice();
+      copy[i] = 0;
+      copy[j]++;
+      const rest = solveMerge(copy, goal, visited);
+      if (rest) return [[i, j], ...rest];
+    }
+  }
+  return null;
+}
+arcadeRuns[10] = verify(10, '{puzzle,goal,moveLimit,beginRound,tapCell}', (g) => {
+  const moves = solveMerge(g.puzzle, g.goal);
+  assert(moves && moves.length <= g.moveLimit);
+  g.beginRound();
+  for (const [a, b] of moves) {
+    g.tapCell(a);
+    g.tapCell(b);
+  }
+  return g.puzzle;
+});

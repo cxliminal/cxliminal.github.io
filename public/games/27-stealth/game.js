@@ -287,9 +287,8 @@ var require_session = __commonJS({
     }
     function createSession(api) {
       const book = loadSave(api);
-      const forced = Math.max(1, Math.min(rawLevels.length, Math.floor(Number(globalThis.__PORTFOLIO_LEVEL) || 1)));
-      book.current = forced;
-      book.trail = "";
+      if (book.current !== tt.stage) book.trail = "";
+      book.current = tt.stage;
       const s = {
         book,
         screen: "home",
@@ -315,6 +314,7 @@ var require_session = __commonJS({
       function open(id, resume) {
         if (!validId(id)) return;
         s.id = id;
+        tt.startStage(id);
         s.level = prepare(rawLevels[id - 1]);
         s.state = initial(s.level);
         s.route = "";
@@ -344,6 +344,7 @@ var require_session = __commonJS({
         s.state = after;
         s.route += a;
         s.hint = collected ? "萤光入盏，继续向月门前行" : after.pos === s.level.exit && after.mask !== s.level.all ? "月门静候，请先拾齐所有流萤" : "";
+        if (after.status !== "play") tt.finishStage(after.status === "won", s.id);
         if (after.status === "won") {
           if (!book.best[s.id] || s.route.length < book.best[s.id].length) book.best[s.id] = s.route;
           book.current = s.id < 150 ? s.id + 1 : rawLevels.findIndex((_, i) => !book.best[i + 1]) + 1 || 150;

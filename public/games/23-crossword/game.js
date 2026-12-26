@@ -604,7 +604,7 @@ var require_session = __commonJS({
         if (s && validId(s.current) && s.solved && s.drafts && typeof s.solved === "object" && typeof s.drafts === "object") save = s;
       } catch (_) {
       }
-      save.current = Math.min(150, Math.max(1, Number(globalThis.__PORTFOLIO_LEVEL || save.current || 1)));
+      save.current = tt.stage;
       const state = { screen: "home", overlay: "", page: -1, puzzle: null, word: 0, cursor: "", values: {}, errors: [], message: "", dirtySave: false };
       function persist() {
         try {
@@ -629,6 +629,7 @@ var require_session = __commonJS({
       function start(id, fresh) {
         if (!validId(id)) return;
         const p = loadPuzzle(id);
+        tt.startStage(id);
         const d = !fresh && save.drafts[id];
         state.puzzle = p;
         state.values = {};
@@ -693,6 +694,7 @@ var require_session = __commonJS({
           return;
         }
         save.solved[p.id] = true;
+        tt.finishStage(true, p.id);
         delete save.drafts[p.id];
         save.current = p.id < 150 ? p.id + 1 : 1;
         if (p.id === 150) {

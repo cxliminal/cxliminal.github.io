@@ -1,3 +1,4 @@
+import { printStages } from "../stages/workshop.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -18,27 +19,6 @@ var require_press = __commonJS({
       { name: "藤黄", texture: "圆点", color: "#edb553", mark: "#87561d" },
       { name: "松蓝", texture: "横纹", color: "#226a68", mark: "#9ec3ad" }
     ];
-    function oval(x, y, cx, cy, rx, ry = rx) {
-      return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
-    }
-    function polygon(points, x, y) {
-      let inside = false;
-      for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-        const [ax, ay] = points[i];
-        const [bx, by] = points[j];
-        if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) {
-          inside = !inside;
-        }
-      }
-      return inside;
-    }
-    function plate(name, stencil) {
-      const cells = [];
-      for (let i = 0; i < cellCount; i += 1) {
-        if (stencil(i % side2 + 0.5, Math.floor(i / side2) + 0.5)) cells.push(i);
-      }
-      return { name, cells };
-    }
     function blank() {
       return Array(cellCount).fill(-1);
     }
@@ -51,42 +31,7 @@ var require_press = __commonJS({
       }
       return colors;
     }
-    function order(name, plates, reference) {
-      const data = { name, plates, limit: reference.length };
-      data.target = composite2(data, reference.map(([plate2, ink]) => ({ plate: plate2, ink })));
-      return data;
-    }
-    function surf(x, y) {
-      if (x < 1 || x > 15 || y > 15 || y < 10 + Math.sin(x * 0.58) * 1.1) return false;
-      return !(y > 12 && y < 13 && x >= 2 && x <= 6) && !(y > 13 && y < 14 && x >= 8 && x <= 12);
-    }
-    var orders2 = [
-      order("潮汐落日", [
-        plate("日轮", (x, y) => oval(x, y, 8.6, 6.5, 5.2)),
-        plate("浪线", surf)
-      ], [[0, 1], [1, 2]]),
-      order("松岭晨光", [
-        plate("山脊", (x, y) => polygon([[0.8, 13], [5.8, 4.8], [9, 9.7], [11.4, 7], [15.3, 13.5], [15, 15], [1, 15]], x, y)),
-        plate("晨光", (x, y) => oval(x, y, 10.1, 5.4, 4.1)),
-        plate("松林", (x, y) => [3.4, 6.8, 11.5].some((tree, index) => {
-          const top = [8.8, 10.1, 9.3][index];
-          const offset = Math.abs(x - tree);
-          return y >= top && y < 13.6 && offset < (y - top) * 0.39 || y >= 12 && y < 15.4 && offset < 0.55;
-        }))
-      ], [[1, 1], [0, 2], [2, 0]]),
-      order("港口灯号", [
-        plate("塔身", (x, y) => polygon([[6, 4], [8, 2.3], [10, 4], [9.3, 5.5], [10.6, 14.8], [5.3, 14.8], [6.7, 5.5]], x, y) && !(x > 7 && x < 9 && y > 7 && y < 8)),
-        plate("海浪", surf),
-        plate("灯号", (x, y) => oval(x, y, 8.7, 4.3, 3.8, 2.1) || x >= 12 && x <= 15 && y > 2 && y < 3),
-        plate("云团", (x, y) => oval(x, y, 4, 4.8, 3.4, 1.7) || oval(x, y, 4.5, 3.9, 1.9))
-      ], [[1, 2], [0, 0], [2, 1]]),
-      order("温室花信", [
-        plate("叶茎", (x, y) => x > 7 && x < 9 && y > 4 && y < 14.7 || polygon([[2, 7.8], [6, 8.7], [8.3, 12.5], [4, 11.5]], x, y) || polygon([[8, 11.5], [11, 8.2], [14.4, 7.2], [12.5, 11.2]], x, y)),
-        plate("花冠", (x, y) => oval(x, y, 8, 5.1, 3.1) || [[5.1, 4.6], [6.8, 2.8], [9.3, 2.8], [10.9, 4.8], [8, 7.1]].some(([cx, cy]) => oval(x, y, cx, cy, 2))),
-        plate("花瓶", (x, y) => polygon([[5.1, 11], [11, 11], [11, 12.4], [10, 15], [6.1, 15], [5.1, 12.4]], x, y)),
-        plate("花心", (x, y) => oval(x, y, 8, 4.8, 1.7))
-      ], [[0, 1], [1, 0], [2, 2], [3, 1]])
-    ];
+    var orders2 = [];
     function compare2(target, actual) {
       const result2 = { exact: 0, wrong: 0, missing: 0, extra: 0, differences: [] };
       for (let i = 0; i < cellCount; i += 1) {
@@ -107,23 +52,7 @@ var require_press = __commonJS({
 
 // game.js
 var { side, inks, orders, composite, compare } = require_press();
-var printLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-var basePrintOrders = orders.slice();
-function shiftPrintCell(cell, dx, dy) {
-  var x = (cell % side + dx) % side;
-  var y = (Math.floor(cell / side) + dy) % side;
-  if (x < 0) x += side;
-  if (y < 0) y += side;
-  return y * side + x;
-}
-for (var printIndex = orders.length; printIndex < 120; printIndex += 1) {
-  var printBase = basePrintOrders[printIndex % basePrintOrders.length];
-  var printShiftX = (printIndex + (printLevel.layout?.[0] || 0)) % 5 - 2;
-  var printShiftY = (Math.floor(printIndex / 5) + (printLevel.layout?.[1] || 0)) % 5 - 2;
-  var printPlates = printBase.plates.map((plate) => ({ ...plate, cells: plate.cells.map((cell) => shiftPrintCell(cell, printShiftX, printShiftY)) }));
-  var printTarget = printBase.target?.map((cell) => cell < 0 ? cell : shiftPrintCell(cell, printShiftX, printShiftY));
-  orders.push({ ...printBase, name: `独立版画 ${String(printIndex + 1).padStart(3, "0")}`, plates: printPlates, target: printTarget });
-}
+orders.push(...printStages());
 var canvas = tt.createCanvas();
 var ctx = canvas.getContext("2d");
 var W = 390;
@@ -143,7 +72,7 @@ var C = {
   yellow: "#f1bc63"
 };
 var stage = "intro";
-var number = Math.min(orders.length - 1, Math.max(0, (globalThis.__PORTFOLIO_LEVEL || printLevel.level || 1) - 1));
+var number = tt.stage - 1;
 var history = [];
 var currentPlate = 0;
 var currentInk = 0;
@@ -160,6 +89,7 @@ function log(event, details = {}) {
 }
 function reset(index, event) {
   number = index;
+  tt.startStage(index + 1);
   stage = "work";
   history = [];
   currentPlate = 0;
@@ -184,6 +114,7 @@ function review() {
 }
 function takeBack() {
   if (!history.length) return;
+  if (stage === "failed") tt.startStage(number + 1);
   stage = "work";
   const removed = history.pop();
   result = void 0;
@@ -210,6 +141,7 @@ function record() {
   }
   result = check;
   stage = check.differences.length ? "failed" : "passed";
+  tt.finishStage(stage === "passed");
   log("settle", { status: stage, matched: check.exact, wrong: check.wrong, missing: check.missing, extra: check.extra });
 }
 function box(x, y, w, h, fill) {
@@ -397,7 +329,7 @@ function intro() {
   rule("1", "挑版、挑墨", "镂空处才会上色。每层都能换版和油墨。", 430);
   rule("2", "按顺序叠印", "后印的颜色会盖住重叠处。试印不消耗层数。", 481);
   rule("3", "核对实色", "印满后查验颜色和留白。可以撤回补印。", 532);
-  button("开始印制", 26, 583, 338, 50, "primary", () => reset(0, "start"));
+  button("开始印制", 26, 583, 338, 50, "primary", () => reset(number, "start"));
 }
 function plateCard(order, index, x, w) {
   const y = 400;
@@ -440,7 +372,7 @@ function grade() {
   baseDrawer();
   const pass = stage === "passed";
   const last = number === orders.length - 1;
-  text(pass ? last ? "四张海报已交付" : "套印成功" : "还有几处没对上", 27, 403, 27, C.cream, { serif: true, weight: 800 });
+  text(pass ? last ? "最后一张已交付" : "套印成功" : "还有几处没对上", 27, 403, 27, C.cream, { serif: true, weight: 800 });
   if (pass) {
     text("颜色和留白全部吻合。", 27, 447, 15, C.pineLight);
     panel(26, 474, 338, 68, 5, "#31594e", "#698b76");
