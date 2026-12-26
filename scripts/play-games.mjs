@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { catalog, games } from './game-probe.mjs';
+import { catalog, games, probe } from './game-probe.mjs';
 import { LEVELS } from '../public/games/01-packing/levels.mjs';
 import { suggestMove } from '../public/games/01-packing/packing-assist.mjs';
 import { footprint, boardSize } from '../public/games/01-packing/packing.mjs';
@@ -169,6 +169,35 @@ try {
       return cover.toDataURL('image/webp', 0.92).split(',')[1];
     }, covers[n]);
     await writeFile(join(GAMES_OUT, item.id + '.webp'), Buffer.from(data, 'base64'));
+  }
+  async function clearCrossword() {
+    const game = probe(23, 'game')(120).inspect();
+    game.action('continue');
+    const { cells, givens } = game.state.puzzle;
+    const tap = async (type, arg) => {
+      const xy = await page.evaluate(({ type, arg }) => {
+        const canvas = document.getElementById('game-canvas').getBoundingClientRect();
+        const control = globalThis.__wordAtlas.read().controls.find(c => c.type === type && (arg == null || c.arg === arg));
+        if (!control) throw Error('No crossword control for ' + type + ' / ' + arg);
+        return [canvas.x + control.x, canvas.y + control.y];
+      }, { type, arg });
+      await page.touchscreen.tap(...xy);
+    };
+    const keys = Object.keys(cells).filter(k => !givens.includes(k));
+    for (const [index, key] of keys.entries()) {
+      if (index === 1) {
+        await page.reload();
+        await page.waitForSelector('body[data-game-ready]');
+        await settled();
+        await tap('continue');
+        const first = await page.evaluate(k => globalThis.__wordAtlas.read().values[k], keys[0]);
+        assert.equal(first, cells[keys[0]].answer);
+      }
+      await tap('cell', key);
+      await tap('letter', cells[key].answer);
+    }
+    await tap('check');
+    assert.equal(await page.evaluate(() => globalThis.__wordAtlas.read().screen), 'result');
   }
   async function clearRotation() {
     const b = await page.locator('canvas').boundingBox();
@@ -358,10 +387,11 @@ try {
         assert.deepEqual(s.completed, []);
         assert(await page.locator('[data-campaign-next]').isDisabled());
       }
-      if (n === 8 || n === 9 || n === 13) {
+      if (n === 8 || n === 9 || n === 13 || n === 23) {
         if (n === 8) await clearRotation();
         else if (n === 9) await clearWater();
-        else await clearShells();
+        else if (n === 13) await clearShells();
+        else await clearCrossword();
         const s = await page.evaluate(() => __portfolioCampaign);
         assert.equal(s.status, 'won');
         assert.deepEqual(s.completed, [120]);
@@ -377,7 +407,7 @@ try {
         await page.goto(target);
         await page.waitForSelector('body[data-game-ready]', { timeout: 4000 });
         assert.equal(await page.evaluate(() => tt.stage), 120);
-        if (n === 8 || n === 9 || n === 13) {
+        if (n === 8 || n === 9 || n === 13 || n === 23) {
           assert.deepEqual(await page.evaluate(() => __portfolioCampaign.completed), [120]);
           await page.locator('[data-campaign-next]').tap();
           await page.waitForURL('**?level=1');

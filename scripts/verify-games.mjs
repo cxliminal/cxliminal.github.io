@@ -9,6 +9,13 @@ import { circuit, rotate, water, merge } from '../public/games/stages/puzzles.js
 import './verify-progress.mjs';
 import './verify-decisions.mjs';
 import './verify-rhythm.mjs';
+import './verify-motion.mjs';
+import './verify-rail-kitchen.mjs';
+import './verify-tea-chimes.mjs';
+import './verify-slalom-solutions.mjs';
+import './verify-reef-strategy.mjs';
+import './verify-season-solutions.mjs';
+import './verify-crossword.mjs';
 import { packingRuns } from './verify-packing.mjs';
 import { arcadeRuns } from './verify-arcade.mjs';
 import { workshopRuns } from './verify-workshop.mjs';
@@ -33,7 +40,7 @@ function info(n, k, r) {
       return [
         '登上 ' + r.length + ' 层塔顶',
         '最窄平台 ' + Math.min(...r.map((f) => f.width)) + ' 像素',
-        r.map((f) => [f.side, f.width, f.swing, f.period, f.curve]),
+        r.map((f) => [f.side, f.width, f.swing, f.period, f.curve, f.centerAt, f.beat]),
         r.length,
       ];
     case 3: {
@@ -41,19 +48,24 @@ function info(n, k, r) {
       return [
         '接球得分达到 ' + g.goal + ' 分',
         g.roundMs / 1000 + ' 秒内避开 ' + count(r.map((x) => x.hazard)) + ' 个干扰块',
-        r.map((o) => [o.lane, o.at, +o.hazard]),
+        r.map((o) => [o.lane, o.at, +o.hazard, o.from, o.bounce]),
         g.goal,
       ];
     }
     case 4: {
       const g = rhythm(k);
-      return [r.length + ' 拍中有效命中 ' + g.target + ' 拍', '每次空拍扣 1 次命中，允许偏差 ' + g.window + ' 毫秒', r, g.target];
+      return [
+        r.length + ' 拍中有效命中 ' + g.target + ' 拍',
+        '每次空拍扣 1 次命中，允许偏差 ' + g.window + ' 毫秒',
+        r,
+        g.target,
+      ];
     }
     case 5: {
       const g = launch(k);
       return [
         '用 ' + g.attempts + ' 次机会依次命中三座花圃',
-        '风力随落点变化，半宽 ' + g.bedHalfWidth + ' 像素',
+        count(g.arches) + ' 次有弧顶要求，花圃半宽 ' + g.bedHalfWidth + ' 像素',
         r,
         -g.bedHalfWidth,
       ];
@@ -69,7 +81,13 @@ function info(n, k, r) {
     }
     case 7: {
       const g = circuit(k);
-      return [g.moveLimit + ' 步内点亮三块招牌', '电源位于底边中央，逐块旋转 90°', r, count(g.scramble)];
+      return [
+        g.moveLimit + ' 步内点亮三块招牌',
+        '底边中央是电源，' +
+          (g.counterclockwise.length ? g.counterclockwise.length + ' 个蓝色格逆时针转动' : '各格顺时针转动'),
+        [r, g.counterclockwise],
+        g.scramble.reduce((total, turns) => total + turns, 0),
+      ];
     }
     case 8: {
       const g = rotate(k),
@@ -111,12 +129,7 @@ function info(n, k, r) {
         r.shells.length + r.clues.length,
       ];
     case 14:
-      return [
-        '穿过至少 ' + r.minimum + ' 道旗门并抵达终点',
-        r.gates.length + ' 段河道，避开岸边和浅滩',
-        r,
-        r.minimum,
-      ];
+      return ['穿过至少 ' + r.minimum + ' 道旗门并抵达终点', r.gates.length + ' 段河道，避开岸边和浅滩', r, r.minimum];
     case 15:
       return ['每条星线恰好描亮一次', r.stars.length + ' 颗星，' + r.edges.length + ' 条边', r, r.edges.length];
     case 16:
@@ -140,8 +153,7 @@ function info(n, k, r) {
     case 20: {
       const min = r.order.reduce(
         (sum, good) =>
-          sum +
-          Math.min(...r.lots.filter((t) => t[0] === good).map(([, a, b]) => a + 2 + 4 * Math.floor((b - a) / 4))),
+          sum + Math.min(...r.lots.filter((t) => t[0] === good).map(([, a, b]) => a + 2 + 4 * Math.floor((b - a) / 4))),
         0
       );
       return ['六轮拍卖内备齐三样货物', '可用 ' + r.budget + ' 枚贝币，比较同类拍品的加价上限', r, min - r.budget];
