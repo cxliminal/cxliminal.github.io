@@ -1,4 +1,4 @@
-import { launch as launchStage } from "../stages/arcade.js";
+import { launch as launchStage, pullBands } from "../stages/arcade.js";
 // game.js
 (() => {
   "use strict";
@@ -10,7 +10,7 @@ import { launch as launchStage } from "../stages/arcade.js";
   const field = { x: 16, y: 197, w: 358, h: 357 };
   const seed = { x: 105, y: 464 };
   const retry = { x: 53, y: 608, w: 284, h: 48 };
-  const { beds, gravity, winds, bedHalfWidth, attempts: maxAttempts } = launchStage(tt.stage);
+  const { beds, gravity, winds, arches, bedHalfWidth, attempts: maxAttempts } = launchStage(tt.stage);
   const roof = { left: 155, right: 367, y: 398 };
   const floorY = 526;
   const color = {
@@ -64,9 +64,11 @@ import { launch as launchStage } from "../stages/arcade.js";
     const dx = point2.x - gesture.start.x;
     const dy = point2.y - gesture.start.y;
     if (Math.hypot(dx, dy) < 10) return null;
-    const pull = { x: clamp(dx, -64, 64), y: clamp(dy, -60, 60) };
+    const pull = { x: clamp(dx, -64, 64), y: clamp(dy, -60, 112) };
+    // Give a thumb four screen units per unit of height control near the target.
+    const lift = pull.y <= 40 ? pull.y : Math.min(60, 40 + (pull.y - 40) / 3.6);
     const vx = -pull.x * 5.8;
-    const vy = -pull.y * 10.5;
+    const vy = -lift * 10.5;
     const roofTime = descentTime(vy, roof.y);
     const wind = winds[hits] || 0;
     const roofX = seed.x + vx * roofTime + wind * roofTime ** 2 / 2;
@@ -74,14 +76,16 @@ import { launch as launchStage } from "../stages/arcade.js";
     const time = onRoof ? roofTime : descentTime(vy, floorY);
     const x = seed.x + vx * time + wind * time ** 2 / 2;
     const y = onRoof ? roof.y : floorY;
-    const hit = onRoof && Math.abs(x - beds[hits]) <= bedHalfWidth;
-    return { pull, vx, vy, wind, time, x, y, hit };
+    const [low, high] = pullBands[arches[hits]];
+    const arch = lift < low ? -1 : lift > high ? 1 : 0;
+    const hit = onRoof && Math.abs(x - beds[hits]) <= bedHalfWidth && !arch;
+    return { pull, vx, vy, wind, time, x, y, hit, arch };
   }
   function arcPoint(shot, time) {
     return { x: seed.x + shot.vx * time + shot.wind * time ** 2 / 2, y: seed.y + shot.vy * time + gravity * time * time / 2 };
   }
   function settle(shot) {
-    lastLanding = { x: shot.x, y: shot.y, hit: shot.hit };
+    lastLanding = { x: shot.x, y: shot.y, hit: shot.hit, arch: shot.arch };
     flight = null;
     previousFrame = null;
     if (shot.hit) hits += 1;
@@ -313,13 +317,35 @@ import { launch as launchStage } from "../stages/arcade.js";
       ellipse(point2.x, point2.y, radius, radius, fill);
     }
   }
+  function drawHeight(aim) {
+    if (!arches[hits] || outcome) return;
+    const [low, high] = pullBands[arches[hits]];
+    const apex = v => seed.y - (10.5 * v) ** 2 / (2 * gravity);
+    const top = apex(high), bottom = apex(low);
+    const matched = aim && !aim.arch;
+    const ink = matched ? color.spruce : "#66501a";
+    const fill = matched ? "#b6e8b6" : "#ffe2a4";
+    ctx.globalAlpha = 0.79;
+    box(24, top, 342, bottom - top, 4, fill);
+    ctx.globalAlpha = 1;
+    line([[24, top], [366, top]], ink, 1);
+    line([[24, bottom], [366, bottom]], ink, 1);
+    box(26, (top + bottom) / 2 - 11, 67, 22, 6, ink);
+    label(matched ? "高度对了" : "弧顶区", 59, (top + bottom) / 2, 14, color.ivory, 700, "center");
+  }
+  function drawApex(aim) {
+    if (!arches[hits] || !aim || aim.vy >= 0) return;
+    const point = arcPoint(aim, -aim.vy / gravity);
+    ellipse(point.x, point.y, 6, 6, color.ivory, !aim.arch ? color.spruce : color.miss, 3);
+  }
   function drawField() {
     ctx.save();
     box(field.x, field.y, field.w, field.h, 19);
     ctx.clip();
     drawCity();
-    drawBeds();
     const aim = gesture && gesture.aim;
+    drawHeight(aim || flight?.shot);
+    drawBeds();
     if (aim) drawArc(aim, 0.045, aim.time, aim.hit ? "#235f3f" : "#8b5847", 2.6);
     if (flight) {
       drawArc(flight.shot, Math.max(0, flight.elapsed - 0.27), flight.elapsed, "#875b43", 2.3);
@@ -327,6 +353,7 @@ import { launch as launchStage } from "../stages/arcade.js";
       drawSeed(point2.x, point2.y, flight.elapsed * 5);
     }
     drawLauncher(aim);
+    drawApex(aim || flight?.shot);
     if (aim) drawMarker(aim, true);
     if (!aim && !flight && lastLanding) drawMarker(lastLanding, false);
     if (phase === "ready" && !lastLanding) {
@@ -345,16 +372,17 @@ import { launch as launchStage } from "../stages/arcade.js";
       return;
     }
     let title = "按住种子，向左下拉";
-    let hint = "看准虚线落点，松手后弹射";
+    let hint = arches[hits] ? "把弧顶圆点拉进色带，再左右对准花圃" : "看准虚线落点，松手后弹射";
     if (phase === "aiming") {
-      title = gesture.aim ? "松手投种" : "往左下拉开";
-      hint = gesture.aim && gesture.aim.hit ? "已对准花圃" : "移动手指，让落点对准亮起的花圃";
+      const aim = gesture.aim;
+      title = aim?.hit ? "松手投种" : !aim ? "往左下拉开" : aim.arch < 0 ? "弧顶偏低" : aim.arch > 0 ? "弧顶偏高" : "左右调整落点";
+      hint = aim?.hit ? "已对准花圃" : aim?.arch ? (aim.arch < 0 ? "再向下拉一点，让圆点进入色带" : "手指向上移一点，让圆点进入色带") : "移动手指，让落点对准亮起的花圃";
     } else if (phase === "flight") {
       title = "种子飞向屋顶";
       hint = "留意种子的落点";
     } else if (lastLanding) {
-      title = lastLanding.hit ? "命中！花圃发芽了" : "落在目标外";
-      hint = lastLanding.hit ? "继续瞄准下一个亮起的花圃" : "再拉一次，让落点对准亮起的花圃";
+      title = lastLanding.hit ? "命中！花圃发芽了" : lastLanding.arch ? "弧顶没有进入色带" : "落在目标外";
+      hint = arches[hits] ? "把弧顶圆点拉进色带，再左右对准花圃" : lastLanding.hit ? "继续瞄准下一个亮起的花圃" : "再拉一次，让落点对准亮起的花圃";
     }
     label(title, 195, 591, 26, color.ink, 800, "center");
     label(hint, 195, 627, 17, color.muted, 600, "center");
@@ -411,11 +439,20 @@ import { launch as launchStage } from "../stages/arcade.js";
       gesture = { identifier: pt.identifier };
     }
   }
+  // Keep the successful preview stable through the last few pixels of a finger lift.
+  // The hitbox is measured against the original matched position, never a moving one.
+  function guidedAim(pt) {
+    const saved = gesture.lock;
+    if (saved && Math.hypot(pt.x - saved.x, pt.y - saved.y) * view.scale <= 6 + 1e-7) return saved.shot;
+    const shot = aimAt(pt);
+    gesture.lock = shot?.hit ? { x: pt.x, y: pt.y, shot } : null;
+    return shot;
+  }
   function touchMove(event) {
     if (phase !== "aiming") return;
     const pt = point(event, false);
     if (!pt) return;
-    gesture.aim = aimAt(pt);
+    gesture.aim = guidedAim(pt);
     requestDraw();
   }
   function touchEnd(event) {
@@ -424,7 +461,7 @@ import { launch as launchStage } from "../stages/arcade.js";
     if (!pt) return;
     let action;
     if (phase === "aiming") {
-      const shot = aimAt(pt);
+      const shot = guidedAim(pt);
       if (shot) {
         remaining -= 1;
         flight = { shot, elapsed: 0 };

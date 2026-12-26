@@ -1,4 +1,4 @@
-import { catchStage } from "../stages/arcade.js";
+import { catchStage, ballPosition } from "../stages/arcade.js";
 // game.js
 (function() {
   "use strict";
@@ -260,11 +260,13 @@ import { catchStage } from "../stages/arcade.js";
       const ball = pattern[i];
       const progress = 1 - (ball.at - elapsed) / FALL_MS;
       if (progress < 0) continue;
-      const x = laneX(ball);
+      const x = ballPosition(ball, progress, LANES);
       const y = startY + (contactY - startY) * progress;
       const tint = ball.hazard ? palette.pink : palette.gold;
-      line(x, y - 23, x, Math.max(startY - 12, y - 52), ball.hazard ? "#81344d" : "#956237", 2);
-      box(x - 12, view.railY - 26, 24, 3, 1, tint);
+      const trailX = ballPosition(ball, Math.max(0, progress - 32 / (contactY - startY)), LANES);
+      line(x, y - 10, trailX, Math.max(startY - 12, y - 32), ball.hazard ? "#81344d" : "#956237", 2);
+      // The marker is the actual destination even when a ball changes direction.
+      box(laneX(ball) - 12, view.railY - 26, 24, 4, 2, tint);
       drawBall(x, y, ball.hazard);
     }
     drawPaddle();
@@ -284,7 +286,7 @@ import { catchStage } from "../stages/arcade.js";
       );
       ctx.globalAlpha = 1;
     }
-    const message = age < 630 && feedback.kind === "miss" ? "漏接金球" : "左右拖动挡板";
+    const message = age < 630 && feedback.kind === "miss" ? "漏接金球" : pattern[nextBall]?.bounce != null ? "留意反弹，看轨道上的落点" : "左右拖动，对准落点";
     label(message, 195, view.footerY, 19, palette.muted, 700, "center");
   }
   function drawButton(value) {
@@ -307,7 +309,7 @@ import { catchStage } from "../stages/arcade.js";
     drawBall(70, top + 144, true, 13);
     label("避开干扰块", 98, top + 145, 19);
     label("−100 分", 325, top + 145, 19, palette.pink, 800, "right");
-    label("沿下方滑轨左右移动", 195, top + 185, 17, palette.muted, 600, "center");
+    label(pattern.some(b=>b.bounce!==null) ? "球会反弹，亮条标出最终落点" : "沿滑轨移动，亮条标出落点", 195, top + 185, 17, palette.muted, 600, "center");
     drawPaddle();
     drawButton("开始接球");
   }

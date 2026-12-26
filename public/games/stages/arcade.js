@@ -1,51 +1,12 @@
 import { timing } from './timing.js';
-import { stream, series, clamp } from './random.js';
+import { stream, series } from './random.js';
+import { towerPicks, catchPicks, launchPicks } from './motion-picks.js';
+import { towerVariant, catchVariant, launchVariant } from './motion.js';
+export { flightMs, platformMotion, ballPosition, pullBands } from './motion.js';
 
-export function tower(level) {
-  const { next } = stream(2, level);
-  const band = Math.floor((level - 1) / 20);
-  const floors = series(6 + Math.floor((level - 1) / 40), (i) => ({
-    side: next(2) ? 1 : -1,
-    width: Math.max(58, 119 - i * 5 - Math.floor(level * 0.22) - next(6)),
-    swing: 81 + i * 4 + band + next(6),
-    period: Math.max(2330, 4570 - i * 170 - level * 9 + next(200)),
-    // Delayed returns and braking around the centre change the useful take-off window.
-    curve: i === 0 && level < 10 ? 0 : next(1 + Math.min(3, band)),
-  }));
-  return { floors };
-}
-
-export function platformMotion(floor, time) {
-  const t = (2 * Math.PI * time) / floor.period;
-  const offset = [0, 0.24 * Math.sin(t), -0.2 * Math.sin(2 * t), 0.16 * Math.sin(3 * t)][floor.curve];
-  return floor.side * floor.swing * Math.cos(t + offset);
-}
-
-export function catchStage(level) {
-  const { next, shuffle } = stream(3, level);
-  const band = Math.floor((level - 1) / 15);
-  const gold = 8 + Math.floor(band / 2);
-  const hazards = 3 + Math.floor((band + 1) / 2);
-  const roundMs = 16000 - (level - 1) * 14;
-  const slots = shuffle(series(gold + hazards - 2, (i) => i + 1)).slice(0, hazards);
-  let previous = 2;
-  const pattern = series(gold + hazards, (i) => {
-    const hazard = slots.includes(i);
-    const stride = band >= 4 ? 3 : band >= 2 ? 2 : 1;
-    const lane = i ? clamp(previous + (next(2) ? 1 : -1) * (1 + next(stride)), 0, 4) : next(5);
-    const at = Math.round(2100 + ((roundMs - 2590) * i) / (gold + hazards - 1)) + next(115);
-    previous = lane;
-    return { lane, at, hazard };
-  });
-  // Hazards are extra balls. They never replace a gold ball needed for the target.
-  return {
-    pattern,
-    roundMs,
-    goal: (gold - (band < 4 ? 2 : 1)) * 100,
-    fallMs: 1850 - level * 4,
-    half: 42 - Math.floor(level / 9),
-  };
-}
+export const tower = (level) => towerVariant(level, towerPicks[level - 1]);
+export const catchStage = (level) => catchVariant(level, catchPicks[level - 1]);
+export const launch = (level) => launchVariant(level, launchPicks[level - 1]);
 
 export function rhythm(level) {
   const [pulse, gaps] = timing[level - 1];
@@ -55,19 +16,6 @@ export function rhythm(level) {
     beats,
     target: beats.length - Math.max(1, 3 - Math.floor((level - 1) / 30)),
     window: 174 - Math.floor(level * 0.56),
-  };
-}
-
-export function launch(level) {
-  const { next, shuffle } = stream(5, level);
-  const beds = [181 + next(22), 246 + next(24), 319 + next(22)];
-  const winds = [-1, 1, -1].map((dir) => (next(2) ? dir : -dir) * (level < 16 ? 0 : 10 + next(level)));
-  return {
-    beds: level > 20 ? shuffle(beds) : beds,
-    winds,
-    gravity: 845 + next(122),
-    bedHalfWidth: 23 - Math.floor(level / 11),
-    attempts: 5 - Math.floor(level / 50),
   };
 }
 

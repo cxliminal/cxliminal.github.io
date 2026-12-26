@@ -1,4 +1,4 @@
-import { tower as towerStage, platformMotion } from "../stages/arcade.js";
+import { tower as towerStage, platformMotion, flightMs as FLIGHT } from "../stages/arcade.js";
 // game.js
 (() => {
   "use strict";
@@ -8,7 +8,6 @@ import { tower as towerStage, platformMotion } from "../stages/arcade.js";
   const WIDTH = 390;
   const CENTER = 184;
   const STEP = 94;
-  const FLIGHT = 460;
   const FALL = 540;
   const FEET = 9;
   const SETTLE = 270;
@@ -48,7 +47,7 @@ import { tower as towerStage, platformMotion } from "../stages/arcade.js";
     return Math.abs(x - movingX(landingTime)) <= floors[floor].width / 2 - FEET;
   }
   function readyToJump() {
-    return phase === "playing" && motion === "ready";
+    return phase === "playing" && motion === "ready" && floorTime >= SETTLE;
   }
   function canLand() {
     return readyToJump() && landingFits(standingX(), floorTime + FLIGHT);
@@ -273,7 +272,7 @@ import { tower as towerStage, platformMotion } from "../stages/arcade.js";
     platform(212, baseY, 140, amber, "#615075");
     robot(212, baseY, 1.12);
     ctx.restore();
-    text("看到「现在跳」就点一下", WIDTH / 2, button.y - 28, 17, white, 650, "center");
+    text("每层节奏不同，看到「现在跳」再点", WIDTH / 2, button.y - 28, 17, white, 650, "center");
     control("开始攀登", amber);
   }
   function progressHeader() {
@@ -310,7 +309,9 @@ import { tower as towerStage, platformMotion } from "../stages/arcade.js";
       line(57, nextY + 4, 313, nextY + 4, "#424d7a");
       dot(57, nextY, 3, muted);
       dot(313, nextY, 3, muted);
-      text(floor + 1 === floors.length ? "塔顶" : "下一层", 58, nextY - 37, 15, muted);
+      const approach = ["快到", "匀速", "稍等"][next.beat];
+      const nextLabel = floor + 1 === floors.length ? "塔顶" : "下一层";
+      text(nextLabel + " · " + (aligned ? "已对准" : motion === "jumping" ? "起跳" : floorTime < next.centerAt - FLIGHT ? approach : "看虚框"), 58, nextY - 38, 15, muted);
       platform(x, nextY, next.width, "#c2ccff", "#555e99");
       if (floor + 1 === floors.length) mast(x + next.width / 4, nextY, mint);
       if (readyToJump()) {
@@ -387,7 +388,7 @@ import { tower as towerStage, platformMotion } from "../stages/arcade.js";
     progressHeader();
     tower(aligned);
     if (phase === "playing") {
-      const cue = motion === "jumping" ? "跳跃中" : motion === "falling" ? "落空了" : aligned ? "现在跳" : "等平台对准";
+      const cue = motion === "jumping" ? "跳跃中" : motion === "falling" ? "落空了" : floorTime < SETTLE ? "站稳中" : aligned ? "现在跳" : "等虚框对准";
       text(cue, WIDTH / 2, button.y - 28, 22, aligned ? mint : white, 800, "center");
       control("跳跃", aligned ? mint : amber);
     } else {

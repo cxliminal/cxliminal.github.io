@@ -57,7 +57,7 @@ arcadeRuns[4] = verify(4, '{BEATS, END, getState, advance}', (g, game) => {
   return g.BEATS;
 });
 
-arcadeRuns[5] = verify(5, '{beds,winds,gravity,aimAt,view,seed,readProbe}', (g, game) => {
+arcadeRuns[5] = verify(5, '{beds,winds,gravity,arches,aimAt,view,seed,readProbe}', (g, game) => {
   const input = (dx, dy) => ({
     changedTouches: [
       {
@@ -70,7 +70,7 @@ arcadeRuns[5] = verify(5, '{beds,winds,gravity,aimAt,view,seed,readProbe}', (g, 
   for (const bed of g.beds) {
     game.touches.start(input(0, 0));
     let best;
-    for (let dy = 38; dy <= 59; dy++) {
+    for (let dy = 38; dy <= 112; dy += 2) {
       for (let dx = -64; dx <= -1; dx++) {
         const shot = g.aimAt({ x: g.seed.x + dx, y: g.seed.y + dy });
         if (shot.hit && (!best || Math.abs(shot.x - bed) < Math.abs(best.x - bed))) best = shot;
@@ -82,7 +82,7 @@ arcadeRuns[5] = verify(5, '{beds,winds,gravity,aimAt,view,seed,readProbe}', (g, 
     for (let i = 0; i < 40 && g.readProbe().phase === 'flight'; i++) game.frame(50);
     assert(g.readProbe().lastLanding.hit);
   }
-  return [g.beds, g.winds, g.gravity];
+  return [g.beds, g.winds, g.gravity, g.arches];
 });
 
 arcadeRuns[6] = verify(6, '{deck,drift,game,snapshot}', (g, api) => {
