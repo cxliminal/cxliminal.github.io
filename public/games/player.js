@@ -135,6 +135,18 @@ campaign = createCampaign(id, {
 renderCampaign();
 globalThis.__portfolioCampaign = campaign.snapshot;
 globalThis.__PORTFOLIO_LEVEL = campaign.config.level;
+globalThis.__PORTFOLIO_DIFFICULTY = campaign.config.intensity;
+
+// Give procedural games a stable, level-specific layout without changing their rules.
+let randomSeed = 2166136261;
+for (const character of `${id}:${campaign.config.level}`) {
+  randomSeed ^= character.charCodeAt(0);
+  randomSeed = Math.imul(randomSeed, 16777619) >>> 0;
+}
+Math.random = () => {
+  randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0;
+  return randomSeed / 4294967296;
+};
 
 campaignSelect.addEventListener('change', () => navigateToLevel(Number(campaignSelect.value)));
 campaignRetry.addEventListener('click', () => navigateToLevel(campaign.state.currentLevel));
@@ -196,8 +208,12 @@ function readSignal(value, depth = 0) {
     return null;
   }
   if (typeof value !== 'object') return null;
+  const positiveKeys = new Set(['passed', 'won', 'success', 'finished', 'complete', 'completed', 'finish', 'solved']);
+  const negativeKeys = new Set(['failure', 'failed', 'lost', 'wrecked', 'stuck', 'timeout']);
   for (const [key, child] of Object.entries(value)) {
     const normalizedKey = key.toLowerCase();
+    if (positiveKeys.has(normalizedKey) && child === true) return 'win';
+    if (negativeKeys.has(normalizedKey) && child === true) return 'loss';
     if (['event', 'phase', 'status', 'result', 'outcome', 'screen', 'state', 'type'].includes(normalizedKey)) {
       const signal = readSignal(child, depth + 1);
       if (signal) return signal;
