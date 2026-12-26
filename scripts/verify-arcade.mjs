@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { verify } from './game-probe.mjs';
 import './verify-level-graphs.mjs';
+import { minimumCircuit, waterCases } from './verify-flow-puzzles.mjs';
 
 export const arcadeRuns = [];
 arcadeRuns[2] = verify(2, '{startRound, step, startJump, canLand, floors, FLIGHT}', (g) => {
@@ -110,12 +111,14 @@ arcadeRuns[6] = verify(6, '{deck,drift,game,snapshot}', (g, api) => {
   return positions.sort((a, b) => a[0] - b[0]);
 });
 
-arcadeRuns[7] = verify(7, '{scramble,state,turnTile}', (g) => {
+arcadeRuns[7] = verify(7, '{counterclockwise,state,turnTile}', (g) => {
   const initial = g.state.tiles.slice();
   assert(g.state.litSigns.length < 3);
-  g.scramble.forEach((count, i) => {
-    for (let j = 0; j < count && g.state.phase === 'playing'; j++) g.turnTile(i);
+  const { turns, cost } = minimumCircuit(initial, g.counterclockwise);
+  turns.forEach((count, i) => {
+    for (let j = 0; j < count; j++) g.turnTile(i);
   });
+  assert.equal(g.state.moves, cost);
   return initial;
 });
 
@@ -131,24 +134,25 @@ arcadeRuns[8] = verify(8, '{links,startRound,rotateTile,angles:()=>angles.slice(
 
 arcadeRuns[9] = verify(
   9,
-  '{state, MODES, initial, target, limit, ratios, reserve, routeWater, reaches, activate, advanceFlow, FINISH_TIME}',
+  '{state, supply: SUPPLY, initial, target, limit, ratios, reserve, routeWater, reaches, activate, advanceFlow, FINISH_TIME}',
   (g) => {
     const gates = Object.keys(g.state.modes);
-    for (let code = 0; code < 81; code++) {
-      const modes = Object.fromEntries(gates.map((k, i) => [k, g.MODES[Math.floor(code / 3 ** i) % 3]]));
-      const turns = gates.map((k, i) => (g.MODES.indexOf(modes[k]) - g.MODES.indexOf(g.initial[i]) + 3) % 3);
-      if (turns.reduce((a, b) => a + b, 0) > g.limit) continue;
-      const flow = g.routeWater(modes);
-      if (!g.reaches.every(({ to }, i) => !(to in g.target) || flow[i] + g.reserve[to] === g.target[to])) continue;
-      assert(turns.some(Boolean));
-      turns.forEach((count, i) => {
-        for (let j = 0; j < count; j++) g.activate(gates[i]);
+    const cases = waterCases(g);
+    for (const { modes, output } of cases) {
+      const flow = g.routeWater(Object.fromEntries(gates.map((k, i) => [k, modes[i]])));
+      g.reaches.forEach(({ to }, i) => {
+        if (to in output) assert.equal(flow[i], output[to]);
       });
-      g.activate('main');
-      g.advanceFlow(g.FINISH_TIME);
-      return [g.initial, g.target, g.ratios, g.reserve];
     }
-    assert.fail('no exact distribution in budget');
+    const best = cases.filter((r) => r.win).sort((a, b) => a.cost - b.cost)[0];
+    assert(best && best.cost > 0 && best.cost <= g.limit);
+    best.taps.forEach((count, i) => {
+      for (let j = 0; j < count; j++) g.activate(gates[i]);
+    });
+    g.activate('main');
+    g.advanceFlow(g.FINISH_TIME);
+    assert.equal(g.state.turns, best.cost);
+    return [g.initial, g.target, g.ratios, g.reserve];
   }
 );
 

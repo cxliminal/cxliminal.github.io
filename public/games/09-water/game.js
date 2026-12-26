@@ -197,14 +197,16 @@ import { water, shareLeft } from "../stages/puzzles.js";
     ctx.fill();
   }
   function drawHeader() {
-    write("第 " + String(state.round).padStart(2, "0") + " 局", 19, 12, 14, colors.muted, 700);
+    write("目标 · " + Object.values(target).filter(Boolean).length + " 座水池", 19, 12, 14, colors.muted, 700);
     write("水源 " + SUPPLY + " 份", 371, 12, 14, colors.muted, 700, "right");
     write("分水引流", 17, 50, 40, colors.ink, 800);
-    write(Object.values(reserve).some(Boolean) ? "已满的池子要绕开，双流余数归左" : "双流按闸旁比例分水，余数归左侧", 19, 88, 17);
+    const tip = tt.stage < 4 ? "点闸门改变流向，让每池水量达到目标" :
+      Object.values(reserve).some(Boolean) ? "绕开已满的池子，双流余数归左侧" : "双流按闸旁比例分水，余数归左侧";
+    write(tip, 19, 88, 17);
     rect(18, 111, 354, 54, 16, "#d4e5cb");
     circle(46, 138, 15, "#286b57");
     drop(46, 137, 8, "#c5f1d9");
-    write("各池目标", 69, 138, 17, "#235541", 750);
+    write("实收 / 目标", 69, 138, 17, "#235541", 750);
     write("剩余 " + (limit - state.turns) + " 次调闸", 348, 138, 19, colors.ink, 800, "right");
   }
   function drawTerrain() {
@@ -317,7 +319,8 @@ import { water, shareLeft } from "../stages/puzzles.js";
       label = "放水中";
     } else {
       const selected = gates.find((gate) => gate.id === lastGate);
-      const hint = state.turns >= limit ? "调整次数已用完，开闸查看结果" : selected ? selected.name + "已切换为" + MODE_NAMES[state.modes[selected.id]] : "闸门可切换左流、右流、双流";
+      const guide = tt.stage === 1 ? "先把二号闸切到左流，再开闸试水" : "点闸切换 · 左流 → 右流 → 双流";
+      const hint = state.turns >= limit ? "调整次数已用完，开闸查看结果" : selected ? selected.name + "已切换为" + MODE_NAMES[state.modes[selected.id]] : guide;
       write(hint, 195, 616, 17, colors.muted, 700, "center");
     }
     const { x, y, w, h } = mainButton;

@@ -11,7 +11,7 @@ import { circuit } from "../stages/puzzles.js";
   const CELL = 64;
   const BOARD_X = 35;
   const BOARD_Y = 258;
-  const { solved: SOLVED, scramble, moveLimit: MAX_MOVES } = circuit(tt.stage);
+  const { solved: SOLVED, scramble, counterclockwise, moveLimit: MAX_MOVES } = circuit(tt.stage);
   const RESTART = { x: 62, y: 442, width: 266, height: 52 };
   const N = 1;
   const E = 2;
@@ -82,7 +82,7 @@ import { circuit } from "../stages/puzzles.js";
       phase: "playing",
       round,
       moves: 0,
-      tiles: SOLVED.map((mask, index) => rotate(mask, (4 - scramble[index]) % 4))
+      tiles: SOLVED.map((mask, index) => rotate(mask, counterclockwise.includes(index) ? scramble[index] : (4 - scramble[index]) % 4))
     };
     animation = null;
     updatePower();
@@ -92,13 +92,14 @@ import { circuit } from "../stages/puzzles.js";
   function turnTile(index) {
     const now = Date.now();
     const priorAngle = animation && animation.index === index ? animationAngle(now) : 0;
-    state.tiles[index] = rotate(state.tiles[index]);
+    const reverse = counterclockwise.includes(index);
+    state.tiles[index] = rotate(state.tiles[index], reverse ? 3 : 1);
     state.moves++;
     updatePower();
     if (state.litSigns.length === SIGNS.length) state.phase = "won";
     else if (state.moves === MAX_MOVES) state.phase = "lost";
     if (state.phase !== "playing") tt.finishStage(state.phase === "won");
-    animation = { index, start: now, angle: priorAngle - Math.PI / 2 };
+    animation = { index, start: now, angle: priorAngle + (reverse ? 1 : -1) * Math.PI / 2 };
     requestDraw();
     reportState("turn", index);
   }
@@ -206,7 +207,8 @@ import { circuit } from "../stages/puzzles.js";
     rect(26, 8, 44, 44, 13, "#3b304c", "#634663");
     lightning(48, 30, COLOR.amber);
     text("给夜市送电", 83, 31, 36, COLOR.text, 850);
-    text("点线路格转 90°，给三块招牌送电", 27, 77, 18, COLOR.soft);
+    const tip = counterclockwise.length ? "蓝格逆时针，其他格顺时针转 90°" : "点线路格转 90°，给三块招牌送电";
+    text(tip, 27, 77, 18, COLOR.soft);
     rect(26, 103, 338, 57, 13, "#211c35", "#4a3c57");
     line([[201, 115], [201, 148]], "#544761", 1);
     text("招牌通电", 43, 122, 14, COLOR.soft);
@@ -302,20 +304,29 @@ import { circuit } from "../stages/puzzles.js";
     const mask = state.tiles[index];
     const powered = state.powered.has(index);
     const turning = animation && animation.index === index;
+    const reverse = counterclockwise.includes(index);
     rect(
       x - 30,
       y - 30,
       60,
       60,
       8,
-      mask ? COLOR.plate : COLOR.surface,
-      turning ? COLOR.amber : mask ? COLOR.border : "#2b2f49"
+      reverse ? "#18476c" : mask ? COLOR.plate : COLOR.surface,
+      turning ? COLOR.amber : reverse ? "#75d7ff" : mask ? COLOR.border : "#2b2f49"
     );
     if (!mask) {
       line([[x - 3, y], [x + 3, y]], "#343955", 1.5);
       return;
     }
-    dot(x - 23, y - 23, 1.8, "#5a5b79");
+    if (reverse) {
+      const ink = "#b6eeff";
+      ctx.beginPath();
+      ctx.arc(x - 18, y - 18, 6, Math.PI * 0.75, -Math.PI * 0.9, true);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = ink;
+      ctx.stroke();
+      line([[x - 25, y - 24], [x - 24, y - 19], [x - 19, y - 20]], ink, 2);
+    } else dot(x - 23, y - 23, 1.8, "#5a5b79");
     dot(x + 23, y + 23, 1.8, "#5a5b79");
     ctx.save();
     ctx.translate(x, y);
