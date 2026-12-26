@@ -9,6 +9,7 @@ interface NavbarProps {
 
 const NAV_LINKS = [
   { href: '#projects', label: '精选作品' },
+  { href: '/soulstack/', label: 'SoulStack' },
   { href: '/yingce/', label: '赢策' },
   { href: '#games', label: '小游戏' },
   { href: '#skills', label: '六大能力' },
@@ -57,7 +58,7 @@ export function Navbar({ onContactClick, onGamesLinkClick }: NavbarProps) {
         {/* Desktop navigation */}
         <nav
           aria-label="主导航"
-          className="hidden items-center gap-5 text-sm font-medium text-zinc-300 md:flex lg:gap-8"
+          className="hidden items-center gap-5 text-sm font-medium text-zinc-300 lg:flex lg:gap-6 xl:gap-8"
         >
           {NAV_LINKS.map((item) => (
             <a
@@ -89,7 +90,7 @@ export function Navbar({ onContactClick, onGamesLinkClick }: NavbarProps) {
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-zinc-100 transition-colors duration-150 hover:border-white/30 hover:bg-white/12 md:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-zinc-100 transition-colors duration-150 hover:border-white/30 hover:bg-white/12 lg:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -113,7 +114,7 @@ export function Navbar({ onContactClick, onGamesLinkClick }: NavbarProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="border-t border-white/12 bg-[#080C1F]/92 px-4 py-4 backdrop-blur-2xl md:hidden"
+            className="border-t border-white/12 bg-[#080C1F]/92 px-4 py-4 backdrop-blur-2xl lg:hidden"
           >
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => (

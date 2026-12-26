@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SoulStack · 本机 Agent 工作台 | 林屿作品集</title>
+    <meta name="description" content="一次会议留下两件待办，哪些可以交给 AI 写入？试用 SoulStack 的逐项审批流程，浏览 Mac 与 iPhone 界面、技术取舍和开源实现。" />
+    <link rel="canonical" href="https://cxliminal.github.io/soulstack/" />
+    <meta property="og:title" content="SoulStack · 把会议决定变成可以核对的待办" />
+    <meta property="og:description" content="林屿的开源 macOS 工作台。用一分钟体验从原话到提案、确认与记录的过程。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://cxliminal.github.io/soulstack/" />
+    <meta property="og:image" content="https://cxliminal.github.io/assets/images/soulstack/home-dark.webp" />
+    <meta property="og:image:alt" content="SoulStack 桌面版今日工作台" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2c2a" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "SoulStack",
+        "url": "https://cxliminal.github.io/soulstack/",
+        "codeRepository": "https://github.com/cxliminal/SoulStack",
+        "description": "让多个本机 Agent 共用笔记、项目和待办，写入前逐项确认。",
+        "author": { "@type": "Person", "name": "林屿", "url": "https://cxliminal.github.io/" },
+        "image": "https://cxliminal.github.io/assets/images/soulstack/home-dark.webp",
+        "inLanguage": "zh-CN"
+      }
+    </script>
+    <link rel="stylesheet" href="/src/soulstack/case.css" />
+    <script type="module" src="/src/soulstack/case.ts"></script>
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="wordmark" href="/#projects"><span aria-hidden="true">←</span> 林屿作品集</a>
+      <nav aria-label="案例导航">
+        <a href="#try">试用</a>
+        <a href="#screens">界面</a>
+        <a href="#design">实现</a>
+        <a href="https://github.com/cxliminal/SoulStack">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main>
+      <div class="wrap hero">
+        <div class="intro">
+          <p class="byline">林屿 <span>/</span> 产品设计与全栈开发</p>
+          <h1>SoulStack</h1>
+          <p class="lead">让 AI 先提案，<br />由你决定写入什么。</p>
+          <p class="intro-text">我把 Mac 上的笔记、项目和待办放进同一个工作台。换一个 Agent，仍能接着上次的资料工作。</p>
+          <div class="actions">
+            <a href="#try" class="primary">试一次审批 <span aria-hidden="true">↓</span></a>
+            <a href="#screens" class="textlink">查看产品界面</a>
+          </div>
+        </div>
+        <figure class="devices">
+          <img class="desktop" src="/assets/images/soulstack/home-dark.webp" width="1440" height="912" alt="Mac 上的今日工作台，日历、会议和待办并排呈现" fetchpriority="high" />
+          <img class="mobile" src="/assets/images/soulstack/home-mobile.webp" width="390" height="844" alt="iPhone 上的同一工作台，改为单列显示" />
+        </figure>
+      </div>
+      <section id="try">
+        <div class="wrap two-col">
+          <div class="question">
+            <p class="byline">交互演示</p>
+            <h2>会开完了，<br />哪件事可以先定？</h2>
+            <p>筹备会上提了两件事。路线已经定下，志愿者名单还在调整。试着只批准第一条，看看另一条会发生什么。</p>
+            <p class="aside">这是页面内的模拟。没有调用模型，不会修改你的日历、待办或发送消息。</p>
+          </div>
+          <article class="demo" aria-label="纸鸢展筹备会审批演示">
+            <h3>纸鸢展筹备会</h3>
+            <blockquote>“明天先核对导览路线，后天再把集合地点发给志愿者。”</blockquote>
+            <form id="proposals" hidden>
+              <fieldset>
+                <legend>选择要写入的待办</legend>
+                <label><input type="checkbox" name="route" checked /><span>核对导览路线<small>明天 · 优先处理</small></span></label>
+                <label><input type="checkbox" name="meeting" /><span>给志愿者发送集合地点<small>后天 · 只创建提醒</small></span></label>
+              </fieldset>
+              <div class="demo-actions"><button class="primary" type="submit">批准 1 项</button><button type="button" class="plain" id="defer">全部暂缓</button></div>
+            </form>
+            <div id="receipt" hidden>
+              <h4 tabindex="-1"></h4>
+              <ul></ul>
+              <div class="demo-actions"><button type="button" class="primary" id="again">重新选择</button><a class="textlink" href="https://github.com/cxliminal/SoulStack#example">对照原始案例 ↗</a></div>
+            </div>
+            <noscript>启用 JavaScript 后可以选择提案。也可直接阅读<a href="https://github.com/cxliminal/SoulStack#example">原项目的操作示例</a>。</noscript>
+          </article>
+        </div>
+      </section>
+      <section id="screens" class="wrap">
+        <div class="section-head">
+          <div><p class="byline">产品界面</p><h2>从一条笔记到一个项目</h2></div>
+          <p class="aside">截图取自公开演示工作区，使用虚构数据。</p>
+        </div>
+        <div class="tour">
+          <nav class="choices" aria-label="选择产品截图">
+            <a href="/assets/images/soulstack/chat-work.webp" aria-current="true" data-caption="在工作助手里核对提案，再决定是否写入。">对话与审批</a>
+            <a href="/assets/images/soulstack/notes-board.webp" data-caption="按主题查找笔记，保留决定最初的出处。">笔记</a>
+            <a href="/assets/images/soulstack/projects-board.webp" data-caption="把相关任务归到项目，按分组追踪正在推进的工作。">项目看板</a>
+            <a href="/assets/images/soulstack/memory-library.webp" data-caption="查找已保存的偏好和背景，决定今后哪些内容值得沿用。">记忆中心</a>
+            <a href="/assets/images/soulstack/agent-engines.webp" data-caption="在 Mac 已安装的命令行工具中选用本次工作的引擎。">引擎选择</a>
+            <a href="/assets/images/soulstack/mcp-access.webp" data-caption="单独核对哪些工具可以访问工作区，以及允许的操作。">MCP 权限</a>
+            <a href="/assets/images/soulstack/home-mobile.webp" data-caption="在手机上查看今天的安排。终端和数据库等管理入口留在电脑上。">iPhone</a>
+          </nav>
+          <figure class="screen">
+            <a id="enlarge" href="/assets/images/soulstack/chat-work.webp" aria-label="放大当前截图">
+              <img loading="lazy" src="/assets/images/soulstack/chat-work.webp" alt="对话与审批" width="1440" height="1010" />
+              <span aria-hidden="true">放大 ↗</span>
+            </a>
+            <figcaption aria-live="polite">在工作助手里核对提案，再决定是否写入。</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="design" class="wrap">
+        <p class="byline">工程取舍</p>
+        <h2>切换引擎，资料和权限怎么管？</h2>
+        <div class="decisions">
+          <article>
+            <h3>把资料放在引擎之外</h3>
+            <p>React 工作台通过本机服务读写 PostgreSQL。Codex、Antigravity、DeepSeek Harness、豆包和 CodeBuddy 共用同一套笔记与任务。用户切换引擎时，无需搬迁项目。</p>
+            <a href="https://github.com/cxliminal/SoulStack#connect">查看接入步骤 ↗</a>
+          </article>
+          <article>
+            <h3>把两类授权拆开</h3>
+            <p>默认只读助手可以提出修改。工作助手想调用外部工具时，工具权限与改动记录分开确认。比如同意读会议笔记，仍可拒绝新增其中一项待办。</p>
+            <a href="https://github.com/cxliminal/SoulStack#tour-approval">查看审批设置 ↗</a>
+          </article>
+          <article>
+            <h3>给每次变更留一条记录</h3>
+            <p>任务创建后能回看操作记录。做周期复盘时，系统先从数据库取出快照，再交给 Agent 总结。遇到数字与预期不一致，可以回到对应条目核实。</p>
+            <a href="https://github.com/cxliminal/SoulStack#tour-records">查看操作记录 ↗</a>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a href="/#projects">← 全部作品</a>
+      <button type="button" class="plain copy-case" hidden aria-live="polite">复制案例链接</button>
+      <a class="primary" href="https://github.com/cxliminal/SoulStack">查看开源实现 <span aria-hidden="true">↗</span></a>
+    </footer>
+    <dialog aria-label="查看原始尺寸" id="viewer">
+      <div class="viewer-bar"><strong></strong><button type="button" aria-label="关闭原图">关闭 ×</button></div>
+      <div class="viewport"><img alt="" /></div>
+    </dialog>
+  </body>
+</html>

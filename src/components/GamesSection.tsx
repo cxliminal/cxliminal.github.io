@@ -15,7 +15,7 @@ interface Game {
 const PACKING_GAME: Game = {
   id: '01-packing',
   title: '最后一件装得下吗？',
-  description: '旋转并拖动形状各异的货物，把车厢装满。120 关按章节解锁，布局和取货规则逐步升级。',
+  description: '旋转并拖动形状各异的货物，把车厢装满。120 关可按章节任选，布局和取货规则逐步升级。',
   category: '益智',
   cover: '/media/games/last-piece-packing.jpg',
   playUrl: '/games/01-packing/index.html',
@@ -129,15 +129,25 @@ function GameCard({
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col items-start p-4">
+      <div className="flex min-w-0 flex-1 flex-col items-start p-3 sm:p-4">
         <p className="text-xs font-medium text-cyan-200">{game.category}</p>
-        <h3 className="mt-1 text-base font-semibold text-white">{game.title}</h3>
-        <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-300">{game.description}</p>
+        <h3 className="mt-1 text-sm sm:text-base font-semibold text-white">{game.title}</h3>
+        <p className="mt-2 flex-1 text-[13px] leading-relaxed text-zinc-300 sm:text-sm">{game.description}</p>
         {game.campaignLevels && (
-          <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-cyan-100/85">
-            <span className="rounded-full border border-cyan-200/25 bg-cyan-200/10 px-2 py-0.5">{game.campaignLevels} 关战役</span>
-            {campaign && <span>已完成 {Math.min(campaign.completed, game.campaignLevels)}/{game.campaignLevels}</span>}
-          </p>
+          <div className="mt-3 w-full text-xs font-medium tabular-nums text-cyan-100">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <span>{campaign ? (campaign.completed === game.campaignLevels ? '主线全通' : '已通关') : '主线'}</span>
+              <span>{campaign ? `${campaign.completed} / ` : ''}{game.campaignLevels} 关</span>
+            </div>
+            {campaign && (
+              <progress
+                className="mt-2 block h-1 w-full overflow-hidden rounded bg-white/10 accent-cyan-300 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-cyan-300"
+                aria-label={game.title + '通关进度'}
+                value={campaign.completed}
+                max={game.campaignLevels}
+              />
+            )}
+          </div>
         )}
         {record && (
           <p className="mt-3 text-xs leading-relaxed text-zinc-400">
@@ -148,10 +158,11 @@ function GameCard({
         <button
           type="button"
           onClick={() => onPlay(game)}
-          className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-cyan-100 px-4 text-sm font-semibold text-[#0B1224] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+          aria-label={`${record || campaign ? '继续玩' : '开始玩'}${game.title}${campaign ? ' · 第 ' + campaign.currentLevel + ' 关' : ''}`}
+          className="mt-4 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-cyan-100 px-1.5 text-[13px] sm:text-sm font-semibold text-[#0B1224] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
         >
           <Play className="size-4" aria-hidden="true" />
-          {record ? '继续玩' : '开始玩'}
+          {campaign ? `第 ${campaign.currentLevel} 关` : record ? '继续玩' : '开始玩'}
         </button>
       </div>
     </article>
@@ -175,6 +186,7 @@ export function GamesSection({
   const [category, setCategory] = useState('');
   const [recentOnly, setRecentOnly] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const unsaved = useRef<Record<string, PlayRecord>>({});
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
@@ -204,7 +216,7 @@ export function GamesSection({
     setCampaigns((previous) => ({ ...previous, ...readCampaigns(games) }));
     function refreshHistory(event: StorageEvent) {
       if (isGameHistoryChange(event)) {
-        setHistory(readHistory(games));
+        setHistory({ ...readHistory(games), ...unsaved.current });
         setCampaigns(readCampaigns(games));
       }
     }
@@ -213,9 +225,11 @@ export function GamesSection({
   }, [games]);
 
   function play(game: Game) {
-    const previous = getPlayRecord(game.id) ?? history[game.id];
+    const previous = unsaved.current[game.id] ?? getPlayRecord(game.id) ?? history[game.id];
     const record = { plays: (previous?.plays ?? 0) + 1, lastPlayedAt: Date.now() };
-    setStorageUnavailable(!savePlayRecord(game.id, record));
+    if (savePlayRecord(game.id, record)) delete unsaved.current[game.id];
+    else unsaved.current[game.id] = record;
+    setStorageUnavailable(Object.keys(unsaved.current).length > 0);
     setHistory((current) => ({ ...current, [game.id]: record }));
     setSelectedGame(game);
   }
@@ -233,6 +247,9 @@ export function GamesSection({
   if (recentOnly) {
     filteredGames.sort((a, b) => history[b.id].lastPlayedAt - history[a.id].lastPlayedAt);
   }
+  const lastGame = !recentOnly && !normalizedQuery && !normalizedProjectQuery && !category
+    ? games.filter(game => history[game.id]).sort((a,b) => history[b.id].lastPlayedAt - history[a.id].lastPlayedAt)[0]
+    : undefined;
   const visibleGames = showAll ? filteredGames : filteredGames.slice(0, INITIAL_CARD_COUNT);
 
   return (
@@ -244,7 +261,7 @@ export function GamesSection({
               小游戏
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-              选一款直接开玩。29 款内置小游戏都配有 120 关渐进式战役，游玩记录保存在当前浏览器。
+              {catalogStatus === 'ready' ? `${games.length} 款小游戏，每款 120 关。任选一关开始，进度保存在当前浏览器。` : '任选一关开始，进度保存在当前浏览器。'}
             </p>
           </div>
           <button
@@ -257,6 +274,23 @@ export function GamesSection({
             最近玩过
           </button>
         </div>
+
+        {lastGame && (
+          <button
+            type="button"
+            onClick={() => play(lastGame)}
+            className="mt-5 flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-cyan-300/25 bg-cyan-300/5 p-2.5 text-left hover:bg-cyan-300/10 focus-visible:outline-2 focus-visible:outline-cyan-300 sm:w-auto sm:min-w-80"
+          >
+            {lastGame.cover && <img alt="" src={lastGame.cover} className="h-11 w-16 rounded-md object-cover" />}
+            <span className="flex-1">
+              <span className="block text-xs text-cyan-200">
+                继续上次的游戏{campaigns[lastGame.id] && ` · 第 ${campaigns[lastGame.id].currentLevel} 关`}
+              </span>
+              <span className="mt-0.5 block text-sm font-semibold text-white">{lastGame.title}</span>
+            </span>
+            <Play className="mr-2 size-4 text-cyan-100" aria-hidden="true" />
+          </button>
+        )}
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <input
@@ -286,7 +320,7 @@ export function GamesSection({
         {storageUnavailable && <p role="status" className="mt-4 text-sm text-amber-200">当前浏览器无法保存记录，刷新后本次记录会丢失。</p>}
 
         {visibleGames.length ? (
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {visibleGames.map((game) => (
               <GameCard key={game.id} game={game} record={history[game.id]} campaign={campaigns[game.id]} onPlay={play} />
             ))}
@@ -315,7 +349,7 @@ export function GamesSection({
           game={selectedGame}
           onClose={() => {
             setSelectedGame(null);
-            setHistory(readHistory(games));
+            setHistory({ ...readHistory(games), ...unsaved.current });
             setCampaigns(readCampaigns(games));
           }}
         />

@@ -253,7 +253,7 @@ export function ProjectsSection({
           </div>
 
           <p className="max-w-md text-sm leading-relaxed text-zinc-300/90">
-            按类型浏览项目案例、赢策专题和可直接试玩的小游戏。
+            试用 SoulStack 的逐项审批，观看赢策演示，或挑一款小游戏开玩。
           </p>
         </motion.div>
 

@@ -176,14 +176,23 @@ export function HeroShowcaseCard({
                     {currentProject.techStack.slice(0, 3).join(' · ')}
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={() => onSelectProject(currentProject, capability.id)}
-                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-gradient-to-r ${theme.gradientBar} px-4 py-1.5 text-xs font-semibold text-slate-950 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300`}
-                  >
-                    <span>查看完整案例</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  {currentProject.liveUrl ? (
+                    <a
+                      href={currentProject.liveUrl}
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-gradient-to-r ${theme.gradientBar} px-4 py-1.5 text-xs font-semibold text-slate-950 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300`}
+                    >
+                      查看完整案例 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSelectProject(currentProject, capability.id)}
+                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-gradient-to-r ${theme.gradientBar} px-4 py-1.5 text-xs font-semibold text-slate-950 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300`}
+                    >
+                      <span>查看完整案例</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               </div>
             </motion.div>

@@ -48,30 +48,46 @@ export function isGameHistoryChange(event: StorageEvent): boolean {
   return event.key === null || event.key.startsWith(HISTORY_PREFIX) || event.key.startsWith(CAMPAIGN_PREFIX);
 }
 
+const LEVELS = 120;
+
+function nonNegativeInteger(value: unknown) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+$/.test(value.trim()))) return 0;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number >= 0 ? number : 0;
+}
+
+export function parseCampaignSummary(value: unknown): CampaignSummary | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const state = value as Record<string, unknown>;
+  const wins = new Set<number>();
+  if (Array.isArray(state.completed)) {
+    for (const id of state.completed) {
+      const level = nonNegativeInteger(id);
+      if (level > 0 && level <= LEVELS) wins.add(level);
+    }
+  } else if (typeof state.completed !== 'number') {
+    return undefined;
+  }
+
+  // Count stages just once, even after a replay, a merge from another tab or
+  // a bonus round. Older summaries only recorded a numeric completion count.
+  const completed = Array.isArray(state.completed) ? wins.size : Math.min(LEVELS, nonNegativeInteger(state.completed));
+  const highestLevel = Math.min(LEVELS, Math.max(nonNegativeInteger(state.highestLevel), Math.max(completed, ...wins) + 1));
+  const currentLevel = Math.min(LEVELS, nonNegativeInteger(state.currentLevel) || highestLevel);
+  const streak = nonNegativeInteger(state.streak);
+  return {
+    currentLevel,
+    highestLevel: Math.max(highestLevel, currentLevel),
+    completed,
+    streak,
+    bestStreak: Math.max(streak, nonNegativeInteger(state.bestStreak)),
+  };
+}
+
 export function getCampaignSummary(id: string): CampaignSummary | undefined {
   try {
     const saved = window.localStorage.getItem(CAMPAIGN_PREFIX + id);
-    if (!saved) return undefined;
-    const state = JSON.parse(saved) as {
-      currentLevel?: unknown;
-      highestLevel?: unknown;
-      completed?: unknown;
-      streak?: unknown;
-      bestStreak?: unknown;
-    };
-    const currentLevel = Number(state.currentLevel);
-    const highestLevel = Number(state.highestLevel);
-    const completed = Array.isArray(state.completed) ? state.completed.length : Number(state.completed);
-    const streak = Number(state.streak);
-    const bestStreak = Number(state.bestStreak);
-    if (![currentLevel, highestLevel, completed, streak, bestStreak].every(Number.isFinite)) return undefined;
-    return {
-      currentLevel: Math.min(120, Math.max(1, Math.floor(currentLevel))),
-      highestLevel: Math.min(120, Math.max(1, Math.floor(highestLevel))),
-      completed: Math.min(120, Math.max(0, Math.floor(completed))),
-      streak: Math.max(0, Math.floor(streak)),
-      bestStreak: Math.max(0, Math.floor(bestStreak)),
-    };
+    return saved ? parseCampaignSummary(JSON.parse(saved)) : undefined;
   } catch {
     return undefined;
   }

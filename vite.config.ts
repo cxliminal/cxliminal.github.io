@@ -13,6 +13,7 @@ export default defineConfig(() => {
         input: {
           portfolio: path.resolve(root, 'index.html'),
           yingce: path.resolve(root, 'yingce/index.html'),
+          soulstack: path.resolve(root, 'soulstack/index.html'),
         },
       },
     },

@@ -1,5 +1,5 @@
 export const CAPABILITIES = [
-  { id: 'agent', label: 'Agent', score: 95, featuredProjectId: 'yingce-agent', inquiryType: 'Agent 智能体与工作流' },
+  { id: 'agent', label: 'Agent', score: 95, featuredProjectId: 'soulstack-agent', inquiryType: 'Agent 智能体与工作流' },
   { id: 'aigc', label: 'AIGC', score: 94, featuredProjectId: 'musepipe-aigc', inquiryType: 'AIGC 内容与生成工作流' },
   { id: 'miniapp', label: '小程序', score: 92, featuredProjectId: 'qingzhou-miniapp', inquiryType: '小程序开发' },
   { id: 'app', label: 'APP', score: 92, featuredProjectId: 'qingzhou-miniapp', inquiryType: 'APP 开发' },
@@ -308,17 +308,17 @@ export const PROJECTS: ProjectItem[] = [
     id: 'soulstack-agent',
     index: '09',
     title: 'SoulStack · 本机 Agent 工作台',
-    subtitle: '把本机 Agent CLI、笔记、任务和项目连接成可追溯的 macOS 工作流',
+    subtitle: '用 Mac 上的笔记起草待办，逐条确认，随时回看改动',
     categories: ['agent'],
     year: '2026',
     duration: '持续迭代',
-    role: '产品设计 / 全栈研发 / Agent 工作流架构',
+    role: '产品设计与全栈研发',
     client: 'SoulStack 开源项目',
-    featured: false,
+    featured: true,
     image: '/assets/images/soulstack/home-dark.webp',
     imageAlt: 'SoulStack 工作台首页，展示今日待办、日历和本机 Agent 入口',
     summary:
-      '将 Codex、Antigravity、DeepSeek Harness、豆包与 CodeBuddy 等本机 CLI 接入同一个工作台，用对话查阅笔记、拆解任务、跟进项目并保留审批证据。',
+      '同一场会议里，有的决定可以执行，有的还要再确认。试着只批准一件事，再看 SoulStack 怎样保留原话和操作记录。',
     challenge:
       '本地资料、Agent 权限、任务执行和项目进度容易分散在终端与多个工具中，需要在保留本机数据边界的前提下，把上下文、提案、审批与回执串成一条可复核的工作流。',
     architecture:
@@ -327,7 +327,7 @@ export const PROJECTS: ProjectItem[] = [
       '形成可直接运行的开源 macOS 工作台，覆盖 iPhone 网页入口、自动化报告、会议与媒体工作流，并用中文/英文文档和 222 张界面截图把复杂能力讲清楚。',
     techStack: ['React', 'Node.js', 'PostgreSQL', 'MCP', 'Codex CLI', 'macOS'],
     metrics: [
-      { value: '5 个', label: '可接入的本机 Agent CLI' },
+      { value: '5 个', label: '本机 Agent 引擎' },
       { value: '222 张', label: '功能导览与交互截图' },
       { value: '3 层', label: '助手模式与权限边界' },
     ],
@@ -339,6 +339,7 @@ export const PROJECTS: ProjectItem[] = [
       { src: '/assets/images/soulstack/mcp-access.webp', alt: 'SoulStack MCP 权限页，展示工具访问边界和审计状态' },
       { src: '/assets/images/soulstack/home-mobile.webp', alt: 'SoulStack iPhone 网页版首页，展示移动端今日工作流' },
     ],
+    liveUrl: '/soulstack/',
     repoUrl: 'https://github.com/cxliminal/SoulStack',
   },
 ];
