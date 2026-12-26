@@ -377,6 +377,7 @@ var require_session = __commonJS({
             screen = "win";
             best[id] = Math.min(best[id] || Infinity, state.steps);
             delete drafts[id];
+            console.info("[22-push] " + JSON.stringify({ event: "won", level: id, steps: state.steps }));
             break;
           }
         }

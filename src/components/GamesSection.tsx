@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Gamepad2, History, Play, X } from 'lucide-react';
-import { getPlayRecord, isGameHistoryChange, savePlayRecord, type PlayRecord } from '../utils/gameHistory';
+import { getCampaignSummary, getPlayRecord, isGameHistoryChange, savePlayRecord, type CampaignSummary, type PlayRecord } from '../utils/gameHistory';
 
 interface Game {
   id: string;
@@ -9,15 +9,17 @@ interface Game {
   category: string;
   cover?: string;
   playUrl?: string;
+  campaignLevels?: number;
 }
 
 const PACKING_GAME: Game = {
   id: '01-packing',
   title: '最后一件装得下吗？',
-  description: '旋转并拖动形状各异的货物，把车厢装满。50 关按顺序解锁。',
+  description: '旋转并拖动形状各异的货物，把车厢装满。120 关按章节解锁，布局和取货规则逐步升级。',
   category: '益智',
   cover: '/media/games/last-piece-packing.jpg',
-  playUrl: 'https://cxliminal.github.io/last-piece-packing-playtest/',
+  playUrl: '/games/01-packing/index.html',
+  campaignLevels: 120,
 };
 
 const INITIAL_CARD_COUNT = 8;
@@ -33,6 +35,15 @@ function readHistory(games: Game[]): Record<string, PlayRecord> {
     if (record) history[game.id] = record;
   }
   return history;
+}
+
+function readCampaigns(games: Game[]): Record<string, CampaignSummary> {
+  const campaigns: Record<string, CampaignSummary> = {};
+  for (const game of games) {
+    const summary = getCampaignSummary(game.id);
+    if (summary) campaigns[game.id] = summary;
+  }
+  return campaigns;
 }
 
 function GamePlayer({ game, onClose }: { game: Game; onClose: () => void }) {
@@ -93,10 +104,12 @@ function GamePlayer({ game, onClose }: { game: Game; onClose: () => void }) {
 function GameCard({
   game,
   record,
+  campaign,
   onPlay,
 }: {
   game: Game;
   record?: PlayRecord;
+  campaign?: CampaignSummary;
   onPlay: (game: Game) => void;
 }) {
   return (
@@ -120,6 +133,12 @@ function GameCard({
         <p className="text-xs font-medium text-cyan-200">{game.category}</p>
         <h3 className="mt-1 text-base font-semibold text-white">{game.title}</h3>
         <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-300">{game.description}</p>
+        {game.campaignLevels && (
+          <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-cyan-100/85">
+            <span className="rounded-full border border-cyan-200/25 bg-cyan-200/10 px-2 py-0.5">{game.campaignLevels} 关战役</span>
+            {campaign && <span>已完成 {Math.min(campaign.completed, game.campaignLevels)}/{game.campaignLevels}</span>}
+          </p>
+        )}
         {record && (
           <p className="mt-3 text-xs leading-relaxed text-zinc-400">
             上次玩于 <time dateTime={new Date(record.lastPlayedAt).toISOString()}>{DATE_FORMAT.format(record.lastPlayedAt)}</time>
@@ -150,6 +169,7 @@ export function GamesSection({
 }) {
   const [games, setGames] = useState([PACKING_GAME]);
   const [history, setHistory] = useState(() => readHistory([PACKING_GAME]));
+  const [campaigns, setCampaigns] = useState(() => readCampaigns([PACKING_GAME]));
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
@@ -165,7 +185,7 @@ export function GamesSection({
         const response = await fetch('/games/catalog.json', { signal: controller.signal });
         if (!response.ok) throw new Error('Could not load game catalog');
         const catalog: Game[] = await response.json();
-        setGames([PACKING_GAME, ...catalog]);
+        setGames([PACKING_GAME, ...catalog.map((game) => ({ ...game, campaignLevels: game.campaignLevels ?? 120 }))]);
         setCatalogStatus('ready');
       } catch {
         if (!controller.signal.aborted) setCatalogStatus('unavailable');
@@ -181,8 +201,12 @@ export function GamesSection({
 
   useEffect(() => {
     setHistory((previous) => ({ ...previous, ...readHistory(games) }));
+    setCampaigns((previous) => ({ ...previous, ...readCampaigns(games) }));
     function refreshHistory(event: StorageEvent) {
-      if (isGameHistoryChange(event)) setHistory(readHistory(games));
+      if (isGameHistoryChange(event)) {
+        setHistory(readHistory(games));
+        setCampaigns(readCampaigns(games));
+      }
     }
     window.addEventListener('storage', refreshHistory);
     return () => window.removeEventListener('storage', refreshHistory);
@@ -220,7 +244,7 @@ export function GamesSection({
               小游戏
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-              选一款直接开玩。游玩记录保存在当前浏览器。
+              选一款直接开玩。29 款内置小游戏都配有 120 关渐进式战役，游玩记录保存在当前浏览器。
             </p>
           </div>
           <button
@@ -264,7 +288,7 @@ export function GamesSection({
         {visibleGames.length ? (
           <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {visibleGames.map((game) => (
-              <GameCard key={game.id} game={game} record={history[game.id]} onPlay={play} />
+              <GameCard key={game.id} game={game} record={history[game.id]} campaign={campaigns[game.id]} onPlay={play} />
             ))}
           </div>
         ) : (
@@ -286,7 +310,16 @@ export function GamesSection({
           </div>
         )}
       </div>
-      {selectedGame && <GamePlayer game={selectedGame} onClose={() => setSelectedGame(null)} />}
+      {selectedGame && (
+        <GamePlayer
+          game={selectedGame}
+          onClose={() => {
+            setSelectedGame(null);
+            setHistory(readHistory(games));
+            setCampaigns(readCampaigns(games));
+          }}
+        />
+      )}
     </section>
   );
 }
