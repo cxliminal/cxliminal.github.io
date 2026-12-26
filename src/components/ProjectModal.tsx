@@ -164,6 +164,30 @@ export function ProjectModal({
                 )}
               </div>
 
+              {project.gallery && project.gallery.length > 0 && (
+                <div className="mt-8">
+                  <div className="flex items-end justify-between gap-4">
+                    <div>
+                      <h3 className="font-display text-base font-semibold text-white">产品界面与能力切片</h3>
+                      <p className="mt-1 text-xs text-zinc-400">从核心工作台到权限与移动端入口，展示真实运行界面。</p>
+                    </div>
+                    <span className="text-xs tabular-nums text-zinc-500">{project.gallery.length} 张</span>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {project.gallery.map((item) => (
+                      <figure key={item.src} className="overflow-hidden rounded-xl border border-white/12 bg-[#070B1A]">
+                        <img
+                          src={item.src}
+                          alt={item.alt}
+                          loading="lazy"
+                          className="aspect-[4/3] w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
+                        />
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Frosted Quantitative Impact Metrics */}
               <dl className="mt-8 grid grid-cols-1 gap-4 border-b border-white/12 pb-8 sm:grid-cols-3">
                 {project.metrics.map((metric) => (
@@ -229,7 +253,17 @@ export function ProjectModal({
                 </button>
               </div>
 
-              {project.liveUrl ? (
+              {project.repoUrl ? (
+                <a
+                  href={project.repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={primaryActionClass}
+                >
+                  <span>查看 GitHub 源码</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : project.liveUrl ? (
                 <a href={project.liveUrl} className={primaryActionClass}>
                   <span>查看专题</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -399,7 +399,7 @@ export function ProjectsSection({
                           <span className={theme.accentText}>{getProjectCategoryLabel(project)}</span>
                         </span>
                         <span className="inline-flex items-center gap-1 text-zinc-200 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white">
-                          <span>{project.liveUrl ? '查看专题' : '案例详情'}</span>
+                          <span>{project.liveUrl ? '查看专题' : project.repoUrl ? '开源项目' : '案例详情'}</span>
                           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       </div>

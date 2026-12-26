@@ -12,7 +12,7 @@ test('filterProjects applies the portfolio categories, search query, and linked 
   assert.deepEqual(PROJECT_CATEGORIES.map(({ label }) => label), ['全部项目', 'Agent', 'AIGC', '小程序', 'APP', '游戏', 'Web']);
   const projectIdsFor = (category: (typeof PROJECT_CATEGORIES)[number]['id']) =>
     filterProjects(PROJECTS, { category }).map(({ id }) => id);
-  assert.deepEqual(projectIdsFor('agent'), ['nexus-agent', 'yingce-agent']);
+  assert.deepEqual(projectIdsFor('agent'), ['nexus-agent', 'yingce-agent', 'soulstack-agent']);
   assert.deepEqual(projectIdsFor('aigc'), ['musepipe-aigc', 'veloce-motion']);
   assert.deepEqual(projectIdsFor('miniapp'), ['qingzhou-miniapp']);
   assert.deepEqual(projectIdsFor('app'), ['qingzhou-miniapp']);

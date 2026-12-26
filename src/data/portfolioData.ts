@@ -29,6 +29,11 @@ export interface ProjectMetric {
   label: string;
 }
 
+export interface ProjectGalleryItem {
+  src: string;
+  alt: string;
+}
+
 export interface ProjectItem {
   id: string;
   index: string;
@@ -48,6 +53,7 @@ export interface ProjectItem {
   outcome: string;
   techStack: string[];
   metrics: ProjectMetric[];
+  gallery?: ProjectGalleryItem[];
   liveUrl?: string;
   repoUrl?: string;
 }
@@ -297,6 +303,43 @@ export const PROJECTS: ProjectItem[] = [
       { value: '4 组', label: '可交互交付样例' },
     ],
     liveUrl: '/yingce/',
+  },
+  {
+    id: 'soulstack-agent',
+    index: '09',
+    title: 'SoulStack · 本机 Agent 工作台',
+    subtitle: '把本机 Agent CLI、笔记、任务和项目连接成可追溯的 macOS 工作流',
+    categories: ['agent'],
+    year: '2026',
+    duration: '持续迭代',
+    role: '产品设计 / 全栈研发 / Agent 工作流架构',
+    client: 'SoulStack 开源项目',
+    featured: false,
+    image: '/assets/images/soulstack/home-dark.webp',
+    imageAlt: 'SoulStack 工作台首页，展示今日待办、日历和本机 Agent 入口',
+    summary:
+      '将 Codex、Antigravity、DeepSeek Harness、豆包与 CodeBuddy 等本机 CLI 接入同一个工作台，用对话查阅笔记、拆解任务、跟进项目并保留审批证据。',
+    challenge:
+      '本地资料、Agent 权限、任务执行和项目进度容易分散在终端与多个工具中，需要在保留本机数据边界的前提下，把上下文、提案、审批与回执串成一条可复核的工作流。',
+    architecture:
+      '以 React 工作台承接今天、对话、笔记、项目、记忆与日历，连接本机 Agent CLI 和 PostgreSQL；只读助手、工作助手与原生 Agent 分层，MCP、文件访问和写入操作均通过明确授权与审批记录控制。',
+    outcome:
+      '形成可直接运行的开源 macOS 工作台，覆盖 iPhone 网页入口、自动化报告、会议与媒体工作流，并用中文/英文文档和 222 张界面截图把复杂能力讲清楚。',
+    techStack: ['React', 'Node.js', 'PostgreSQL', 'MCP', 'Codex CLI', 'macOS'],
+    metrics: [
+      { value: '5 个', label: '可接入的本机 Agent CLI' },
+      { value: '222 张', label: '功能导览与交互截图' },
+      { value: '3 层', label: '助手模式与权限边界' },
+    ],
+    gallery: [
+      { src: '/assets/images/soulstack/agent-engines.webp', alt: 'SoulStack 模型设置页，展示五种本机 Agent CLI 和模型选择' },
+      { src: '/assets/images/soulstack/chat-work.webp', alt: 'SoulStack 工作助手对话页，展示写入前的变更预览与确认' },
+      { src: '/assets/images/soulstack/projects-board.webp', alt: 'SoulStack 项目页，展示项目分组、进度和任务卡片' },
+      { src: '/assets/images/soulstack/memory-library.webp', alt: 'SoulStack 记忆中心，展示记忆标签、检索和上下文管理' },
+      { src: '/assets/images/soulstack/mcp-access.webp', alt: 'SoulStack MCP 权限页，展示工具访问边界和审计状态' },
+      { src: '/assets/images/soulstack/home-mobile.webp', alt: 'SoulStack iPhone 网页版首页，展示移动端今日工作流' },
+    ],
+    repoUrl: 'https://github.com/cxliminal/SoulStack',
   },
 ];
 
