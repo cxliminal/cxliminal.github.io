@@ -132,80 +132,226 @@ function trains() {
   });
 }
 
+// A pour is encoded by its endpoints, never its volume. Traverse a capacity triple once,
+// collecting every shortest route to every possible goal. The initially full pot is fixed.
 function tea() {
-  const tea = rules(16, 'require_rules()');
-  const used = new Set();
-  const sets = {};
-  // Prevent proportional or symmetrical duplicates.
+  const engine = rules(16, 'require_rules()');
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-  for (let a = 7; a <= 17; a++)
+  const edges = [
+    [0, 1],
+    [0, 2],
+    [1, 0],
+    [1, 2],
+    [2, 0],
+    [2, 1],
+  ];
+  // Exchanging the two empty pots (1 and 2) swaps these directed edges.
+  const canonical = (path) => (path[0] === '0' ? path : path.replace(/./g, (n) => '104523'[n]));
+  const groups = new Map();
+  for (let a = 6; a <= 25; a++)
     for (let b = 3; b < a; b++)
-      for (let c = 2; c < b; c++)
-        for (let target = 1; target < a; target++) {
-          const capacity = [a, b, c];
-          if (capacity.includes(target) || gcd(gcd(a, b), c) > 1) continue;
-          tea.recipes[0] = { capacity, target, limit: 14 };
-          const path = tea.solution(tea.createRound(1, 0));
-          if (!path || path.length < 2) continue;
-          (sets[path.length] ??= []).push([...capacity, target]);
+      for (let c = 2; c < b; c++) {
+        if (gcd(gcd(a, b), c) > 1) continue;
+        const capacity = [a, b, c];
+        // Stop on the depth limit, not on an intermediate volume.
+        engine.recipes[0] = { capacity, target: a + 1, limit: 16 };
+        const first = engine.createRound(1, 0);
+        const queue = [{ round: first, paths: [''] }];
+        const seen = new Map([[first.volumes.join(), queue[0]]]);
+        const goals = new Map();
+        for (const { round, paths } of queue) {
+          for (const target of round.volumes) {
+            if (!target || capacity.includes(target)) continue;
+            if (!goals.has(target)) goals.set(target, { depth: round.moves, routes: new Set() });
+            const goal = goals.get(target);
+            if (goal.depth !== round.moves) continue;
+            for (const path of paths) goal.routes.add(canonical(path));
+          }
+          if (round.moves === 16) continue;
+          for (const [index, [from, to]] of edges.entries()) {
+            const step = engine.pour(round, from, to);
+            if (!step) continue;
+            const key = step.round.volumes.join();
+            if (!seen.has(key)) {
+              const state = { round: step.round, paths: [] };
+              seen.set(key, state);
+              queue.push(state);
+            }
+            const state = seen.get(key);
+            if (state.round.moves === round.moves + 1) {
+              for (const path of paths) state.paths.push(path + index);
+            }
+          }
         }
-  const bag = [];
-  for (const [length, candidates] of Object.entries(sets)) {
-    const { shuffle } = stream(16, Number(length));
-    bag.push(
-      ...shuffle(candidates)
-        .slice(0, 19)
-        .map((row) => [...row, Number(length)])
-    );
+        for (const [target, { depth, routes }] of goals) {
+          if (depth < 2 || routes.size !== 1) continue;
+          const key = [...routes][0];
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push([...capacity, target, depth]);
+        }
+      }
+  // Reserve every accepted sequence, including recovery moves in teaching levels.
+  // An alternate path (including loops) must never solve a second recipe.
+  const reserved = new Set();
+  function alternatives([a, b, c, target, depth], spare) {
+    engine.recipes[0] = { capacity: [a, b, c], target, limit: depth + spare };
+    const memo = new Map();
+    function suffixes(round) {
+      const key = [round.moves, ...round.volumes].join();
+      if (memo.has(key)) return memo.get(key);
+      const paths = [];
+      for (const [edge, [from, to]] of edges.entries()) {
+        const next = engine.pour(round, from, to)?.round;
+        if (!next) continue;
+        if (next.phase === 'won' && next.moves > depth) paths.push(String(edge));
+        if (next.phase === 'pouring') for (const tail of suffixes(next)) paths.push(edge + tail);
+      }
+      memo.set(key, paths);
+      return paths;
+    }
+    return suffixes(engine.createRound(1, 0)).map(canonical);
   }
-  assert(bag.length >= 120);
-  return levels.map((level) => {
-    const [a, b, c, target, moves] = bag[Math.floor(((level - 1) * (bag.length - 1)) / 119)];
-    const row = [a, b, c, target];
-    assert(!used.has(row.join()));
-    used.add(row.join());
-    return [...row, moves + Math.max(0, 3 - Math.floor(level / 30))];
-  });
+
+  const result = [],
+    used = new Set();
+  const groupsByDepth = [...groups].sort(([a, x], [b, y]) => a.length - b.length || x.length - y.length);
+  for (const [word, rows] of groupsByDepth) {
+    if (reserved.has(word)) continue;
+    const available = rows.filter((r) => !used.has(r.slice(0, 3).join()));
+    if (!available.length) continue;
+    const i = result.length;
+    const spare = i < 4 ? 3 : i < 12 ? 2 : i < 32 ? 1 : 0;
+    const best = available.find((row) => {
+      if (!spare) return true;
+      const extras = alternatives(row, spare);
+      if (extras.some((path) => reserved.has(path))) return false;
+      extras.forEach((path) => reserved.add(path));
+      return true;
+    });
+    if (!best) continue;
+    reserved.add(word);
+    used.add(best.slice(0, 3).join());
+    result.push([...best.slice(0, 4), best[4] + spare]);
+    if (result.length === levels.length) break;
+  }
+  assert.equal(result.length, levels.length);
+  return result;
 }
 
+// Enumerate the actual balanced placements. Reflection is equivalent even when
+// different hooks are closed. Use strictly ordered masses so ranks have no ties.
 function mobiles() {
   const { ARMS } = rules(18, 'require_rules()');
-  const seen = new Set();
-  return levels.map((level) => {
-    const { shuffle, next } = stream(18, level);
-    const n = level < 36 ? 3 : 4;
-    const closedCount = level < 20 ? 0 : level < 80 ? 1 : 2;
-    for (let trial = 0; trial < 2000; trial++) {
-      const weights = series(n, () => 1 + next(5 + Math.floor(level / 26))).sort((a, b) => a - b);
-      const closed = shuffle(ARMS)
-        .slice(0, closedCount)
-        .sort((a, b) => a - b);
-      const key = [weights, closed].join(':');
-      if (seen.has(key)) continue;
-      function search(i, available, torque) {
-        if (i === n) return Number(torque === 0);
-        return available.reduce(
-          (sum, arm) =>
-            sum +
-            search(
-              i + 1,
-              available.filter((a) => a !== arm),
-              torque + arm * weights[i]
-            ),
-          0
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const positions = (length, items) =>
+    length === 0
+      ? [[]]
+      : items.flatMap((value) =>
+          positions(
+            length - 1,
+            items.filter((k) => k !== value)
+          ).map((rest) => [value, ...rest])
         );
+  const mirror = (plan) => plan.map((k) => -k);
+  const profile = (plan) => [plan.join(), mirror(plan).join()].sort()[0];
+  const blocked = [[], ...ARMS.map((k) => [k]), ...positions(2, ARMS).filter(([a, b]) => a < b)];
+  const result = [];
+  for (const n of [3, 4]) {
+    const hooks = positions(n, ARMS);
+    const orders = positions(
+      n,
+      series(n, (i) => i)
+    );
+    const singles = new Map(),
+      doubles = [];
+    function inspect(weights, start = 1) {
+      if (weights.length < n) {
+        for (let w = start; w <= 16; w++) inspect([...weights, w], w + 1);
+        return;
       }
-      const count = search(
-        0,
-        ARMS.filter((a) => !closed.includes(a)),
-        0
-      );
-      if (!count || (level > 90 && count > 2) || (level < 20 && count < 4)) continue;
-      seen.add(key);
-      return [shuffle(weights), closed];
+      if (weights.reduce(gcd) !== 1) return;
+      const legal = hooks.filter((plan) => plan.reduce((torque, x, i) => torque + x * weights[i], 0) === 0);
+      if (!legal.length) return;
+      for (const closed of stream(
+        18,
+        weights.reduce((n, w) => n * 19 + w, 0)
+      ).shuffle(blocked)) {
+        const wins = legal.filter((plan) => !closed.some((x) => plan.includes(x)));
+        if (!wins.length || wins.length > 2) continue;
+        const ranks = [...new Set(wins.map(profile))];
+        const option = { weights, closed, wins, ranks };
+        if (ranks.length === 1) {
+          const key = ranks[0];
+          if (!singles.has(key)) singles.set(key, []);
+          singles.get(key).push(option);
+        } else if (ranks.length === 2 && closed.length === 1 && !wins.some((p) => p.every((a) => p.includes(-a))))
+          doubles.push(option);
+      }
     }
-    throw Error('mobile search exhausted at ' + level);
-  });
+    inspect([]);
+    const choices = [];
+    const masses = new Set(),
+      repeated = new Set(),
+      oriented = new Set();
+    const complexity = ({ weights }) => weights.at(-1) * 100 + weights.reduce((a, b) => a + b);
+    const simpler = (a, b) => complexity(a) - complexity(b);
+    function choose(entry) {
+      choices.push(entry);
+      masses.add(entry.weights.join());
+      entry.wins.forEach((p) => oriented.add(p.join()));
+      if (entry.ranks.length === 2) entry.ranks.forEach((p) => repeated.add(p));
+    }
+    // Some orders admit two genuinely different balances. Keep them disjoint
+    // from each other, and reserve the opposite direction for one-solution orders.
+    const count = n === 3 ? 25 : levels.length - 25;
+    for (const row of doubles.sort(simpler)) {
+      if (choices.length === count - singles.size) break;
+      if (!masses.has(row.weights.join()) && !row.ranks.some((p) => repeated.has(p))) choose(row);
+    }
+    const lists = [...singles.values()].sort((a, b) => a.length - b.length);
+    for (const list of lists) {
+      const allowed = list.filter(
+        (x) => !masses.has(x.weights.join()) && !x.wins.some((p) => oriented.has(p.join()))
+      );
+      const starters = n === 3 ? allowed.filter((c) => !c.closed.length) : [];
+      const options = starters.length
+        ? starters
+        : allowed.filter((c) => (n === 3 ? c.closed.length === 1 : c.closed.length));
+      // Prefer a single blocked hook while teaching. Give stronger weights
+      // the stricter layout when the same weights offer both alternatives.
+      const cost = (entry) => complexity(entry) + (entry.closed.length === 2 ? (9 - entry.weights.at(-1)) * 50 : 0);
+      const best = options.sort((a, b) => cost(a) - cost(b))[0];
+      if (!best) throw Error('No mass assignment for ' + list[0].ranks);
+      choose(best);
+    }
+    assert.equal(choices.length, count);
+    // Keep every solution distinct in the actual tray order, including mirrors.
+    const displayed = new Set();
+    const assigned = choices.map(({ weights, closed, wins }, index) => {
+      const { shuffle } = stream(18, n * 100 + index);
+      for (const order of shuffle(orders)) {
+        const plans = wins.map((p) => profile(order.map((i) => p[i])));
+        if (plans.some((p) => displayed.has(p))) continue;
+        plans.forEach((p) => displayed.add(p));
+        return {
+          row: [order.map((i) => weights[i]), closed],
+          blocked: closed.length,
+          solutions: wins.length,
+          complexity: complexity({ weights }),
+        };
+      }
+      throw Error('No free charm ordering for ' + weights);
+    });
+    assigned.sort((a, b) => a.blocked - b.blocked || b.solutions - a.solutions || a.complexity - b.complexity);
+    result.push(...assigned.map((x) => x.row));
+  }
+  return result;
+}
+
+// Regenerate only the two puzzle banks, leaving the other logistics games untouched.
+export function writeTeaAndChimes() {
+  save('teas', tea());
+  save('chimes', mobiles());
 }
 
 export function cookPlan(engine, index = 0) {
@@ -269,7 +415,6 @@ function kitchens() {
 if (import.meta.main) {
   save('cargo', packing());
   save('railways', trains());
-  save('teas', tea());
-  save('chimes', mobiles());
+  writeTeaAndChimes();
   save('orders', kitchens());
 }
