@@ -88,7 +88,7 @@ var require_courses = __commonJS({
   "courses.js"(exports, module) {
     var { startRace: startRace2, runEdge: runEdge2 } = require_race();
     var chapters = [
-      ["初雪练习坡", "宽门交替，先看箭头再压弯。"],
+      ["初雪练习坡", "看箭头压弯，遇到同向双门可以连续压刃。"],
       ["白桦折线", "同向双门后立刻换刃。"],
       ["长影山脊", "长短弯混排，留意门前读线点。"],
       ["冰川入口", "浅蓝冰面留速更久，换刃要早。"],
@@ -108,6 +108,12 @@ var require_courses = __commonJS({
       };
     }
     var cache = {};
+    // One-based gate numbers where the line holds the previous edge. Keep
+    // these pairs independent of the seed that sets distances and widths.
+    const pairedGates = {
+      3: [5], 4: [2], 5: [2], 6: [2, 5], 7: [2, 7], 8: [3, 6],
+      28: [2, 4], 39: [2, 5], 43: [2, 6], 58: [3, 6], 59: [4, 7], 106: [2, 5, 7]
+    };
     function getCourse2(id) {
       if (!Number.isInteger(id) || id < 1 || id > 150) throw Error("关卡编号越界");
       if (cache[id]) return cache[id];
@@ -132,7 +138,9 @@ var require_courses = __commonJS({
         if (chapter >= 7 && g % 5 === 3 && local % 3 === 2) gap++;
         if (id === 1) sign = g % 2 ? -1 : 1;
         else {
-          const doubleGate = chapter === 0 ? local >= 8 && (g === 1 + local % 3 || local >= 12 && g === 5) : (g + local) % (3 + local % 3) === 1;
+          const doubleGate = pairedGates[id]?.includes(g + 1) ?? (chapter === 0
+            ? local >= 8 && (g === 1 + local % 3 || local >= 12 && g === 5)
+            : (g + local) % (3 + local % 3) === 1);
           if (g > 0 && !doubleGate) sign *= -1;
         }
         const iceGate = chapter >= 3 && ((g + local) % (chapter >= 6 ? 3 : 4) === 0 || chapter >= 6 && (g + local) % 3 === 1);
@@ -536,7 +544,14 @@ function load() {
   if (Number.isInteger(obj.current) && obj.current >= 1 && obj.current <= 150) data.current = obj.current;
   Object.keys(obj.best || {}).forEach((id) => {
     const score = obj.best[id];
-    if (Number.isInteger(+id) && +id >= 1 && +id <= 150 && score && score.time > 0 && Number.isFinite(score.time) && Array.isArray(score.inputs) && score.inputs.length === getCourse(+id).sectors.length && score.inputs.every((edge) => [-1, 0, 1].includes(edge))) data.best[id] = score;
+    if (!Number.isInteger(+id) || +id < 1 || +id > 150 || !Array.isArray(score?.inputs)) return;
+    const course = getCourse(+id);
+    if (score.inputs.length !== course.sectors.length) return;
+    // A saved best from a previous course layout is only meaningful if its
+    // inputs still clear this course. Campaign completion is stored separately.
+    const run = startRace();
+    for (const edge of score.inputs) if (!runEdge(run, course, edge)) return;
+    if (run.status === "won") data.best[id] = { time: run.time, precision: run.precision, inputs: run.inputs };
   });
   return data;
 }
