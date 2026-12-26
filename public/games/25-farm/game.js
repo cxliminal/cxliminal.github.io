@@ -43,7 +43,7 @@ var require_levels = __commonJS({
       { "id": 30, "chapter": 1, "seeds": [0, 1], "soilMax": 1, "rotate": false, "work": [2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[0, -1, 1], [0, -1, 1]], "order": [7, 3, 0, 0], "early": null, "plan": [[["sow", 0, 1], ["sow", 1, 0]], [["pick", 1], ["till", 1]], [["pick", 0], ["till", 0]], [["sow", 0, 1], ["sow", 1, 0]], [["pick", 1], ["till", 1]], [["pick", 0], ["till", 0]], [["sow", 0, 0], ["sow", 1, 0]], [["pick", 1], ["pick", 0]]] },
       { "id": 31, "chapter": 2, "seeds": [0, 1], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[0, 0, 1], [1, 0, 1], [0, -1, 1]], "order": [5, 7, 0, 0], "early": null, "plan": [[["sow", 1, 1], ["till", 2]], [["sow", 0, 0], ["sow", 2, 1]], [["pick", 0], ["pick", 1]], [["pick", 2], ["sow", 0, 1]], [["sow", 1, 0], ["sow", 2, 0]], [["pick", 2], ["pick", 0]], [["pick", 1]]] },
       { "id": 32, "chapter": 2, "seeds": [0, 1], "soilMax": 1, "rotate": true, "work": [3, 3, 3, 3, 3, 3, 3, 3], "wind": [], "beds": [[0, 1, 1], [1, -1, 1]], "order": [9, 9, 0, 0], "early": null, "plan": [[["sow", 0, 0], ["sow", 1, 1]], [["pick", 0], ["sow", 0, 1]], [["pick", 1], ["till", 1], ["sow", 1, 1]], [["pick", 0], ["till", 0], ["sow", 0, 0]], [["pick", 0], ["pick", 1], ["till", 0]], [["till", 1], ["sow", 1, 0], ["sow", 0, 1]], [["pick", 1], ["sow", 1, 0]], [["pick", 1], ["pick", 0]]] },
-      { "id": 33, "chapter": 2, "seeds": [0, 1], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[0, 1, 1], [0, -1, 1], [1, -1, 1]], "order": [7, 7, 0, 0], "early": null, "plan": [[["sow", 0, 0], ["sow", 2, 1]], [["till", 1], ["pick", 0]], [["pick", 2], ["till", 0]], [["till", 2], ["sow", 2, 0]], [["pick", 2], ["sow", 2, 1]], [["sow", 0, 1], ["sow", 1, 0]], [["pick", 2], ["pick", 1]], [["pick", 0]]] },
+      { "id": 33, "chapter": 2, "seeds": [0, 1], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[0, 1, 1], [0, -1, 1], [1, -1, 1]], "order": [6, 8, 0, 0], "early": null, "plan": [[["sow", 1, 1], ["sow", 0, 0]], [["pick", 0], ["sow", 2, 1]], [["pick", 1], ["sow", 1, 0]], [["pick", 1], ["pick", 2]], [["sow", 0, 1], ["till", 1]], [["sow", 2, 0], ["sow", 1, 1]], [["pick", 2], ["pick", 0]], [["pick", 1]]] },
       { "id": 34, "chapter": 2, "seeds": [0, 1], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[0, 1, 1], [0, -1, 1]], "order": [9, 3, 0, 0], "early": null, "plan": [[["sow", 0, 0], ["sow", 1, 1]], [["pick", 0], ["sow", 0, 1]], [["pick", 1], ["till", 1]], [["pick", 0], ["sow", 1, 0]], [["pick", 1], ["sow", 1, 0]], [["pick", 1], ["sow", 0, 0]], [["pick", 0], ["sow", 0, 0]], [["pick", 0]]] },
       { "id": 35, "chapter": 2, "seeds": [0, 1], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[0, 1, 1], [0, 1, 1], [1, 0, 1]], "order": [10, 6, 0, 0], "early": null, "plan": [[["sow", 2, 1], ["sow", 0, 0]], [["pick", 0], ["till", 0]], [["pick", 2], ["sow", 1, 0]], [["pick", 1], ["sow", 0, 1]], [["till", 1], ["sow", 2, 0]], [["pick", 0], ["pick", 2]], [["sow", 0, 0], ["sow", 1, 0]], [["pick", 0], ["pick", 1]]] },
       { "id": 36, "chapter": 2, "seeds": [0, 1], "soilMax": 1, "rotate": true, "work": [3, 3, 3, 3, 3, 3, 3, 3], "wind": [], "beds": [[0, 1, 1], [0, 0, 1]], "order": [8, 7, 0, 0], "early": null, "plan": [[["sow", 0, 0], ["sow", 1, 1]], [["pick", 0], ["sow", 0, 1]], [["pick", 1], ["sow", 1, 1]], [["pick", 0], ["sow", 0, 0]], [["pick", 1], ["pick", 0], ["till", 1]], [["sow", 0, 1], ["sow", 1, 0]], [["pick", 1], ["sow", 1, 0]], [["pick", 1], ["pick", 0]]] },
@@ -59,7 +59,7 @@ var require_levels = __commonJS({
       { "id": 46, "chapter": 3, "seeds": [0, 1, 2], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[0, 0, 1], [0, 0, 1], [0, -1, 1]], "order": [1, 6, 5, 0], "early": null, "plan": [[["sow", 0, 2], ["sow", 1, 1]], [["sow", 2, 0]], [["pick", 2], ["pick", 1]], [["pick", 0], ["till", 1]], [["till", 2], ["sow", 2, 2]], [["sow", 0, 1], ["sow", 1, 1]], [], [["pick", 0], ["pick", 1]], [["pick", 2]]] },
       { "id": 47, "chapter": 3, "seeds": [0, 1, 2], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[0, 1, 1], [1, 1, 1], [0, 0, 1], [0, 0, 1]], "order": [8, 5, 4, 0], "early": null, "plan": [[["sow", 0, 2], ["sow", 1, 0]], [["sow", 2, 1], ["pick", 1]], [["till", 1], ["sow", 1, 1]], [["pick", 2], ["pick", 0]], [["pick", 1], ["sow", 2, 2]], [["sow", 0, 0], ["sow", 1, 0]], [["pick", 0], ["pick", 1]], [["pick", 2], ["sow", 3, 0]], [["pick", 3]]] },
       { "id": 48, "chapter": 3, "seeds": [0, 1, 2], "soilMax": 1, "rotate": true, "work": [3, 3, 3, 3, 3, 3, 3, 3, 3], "wind": [], "beds": [[1, 1, 1], [1, 0, 1], [1, -1, 1]], "order": [8, 8, 8, 0], "early": null, "plan": [[["sow", 1, 1], ["sow", 0, 2], ["sow", 2, 0]], [["pick", 2], ["sow", 2, 1]], [["pick", 1], ["till", 1], ["sow", 1, 0]], [["pick", 1], ["pick", 0], ["pick", 2]], [["till", 1], ["till", 0], ["sow", 0, 1]], [["sow", 2, 2], ["sow", 1, 2]], [["pick", 0], ["sow", 0, 0]], [["pick", 0], ["sow", 0, 0]], [["pick", 1], ["pick", 0], ["pick", 2]]] },
-      { "id": 49, "chapter": 3, "seeds": [0, 1, 2], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[1, 1, 1], [1, 1, 1], [0, 2, 1], [1, 1, 1]], "order": [9, 5, 5, 0], "early": null, "plan": [[["sow", 0, 0], ["sow", 3, 1]], [["sow", 1, 2], ["pick", 0]], [["pick", 3], ["till", 2]], [["sow", 2, 1], ["sow", 3, 2]], [["pick", 1]], [["pick", 2], ["sow", 2, 0]], [["pick", 3], ["pick", 2]], [["sow", 3, 0], ["sow", 1, 0]], [["pick", 3], ["pick", 1]]] },
+      { "id": 49, "chapter": 3, "seeds": [0, 1, 2], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[1, 1, 1], [1, 1, 1], [0, 2, 1], [1, 1, 1]], "order": [5, 4, 10, 0], "early": null, "plan": [[["sow", 3, 1], ["sow", 1, 2]], [["till", 2], ["sow", 2, 2]], [["pick", 3], ["sow", 3, 0]], [["pick", 1], ["pick", 3]], [["pick", 2], ["sow", 3, 2]], [["sow", 0, 2], ["till", 1]], [["sow", 2, 1], ["sow", 1, 0]], [["pick", 3], ["pick", 1]], [["pick", 0], ["pick", 2]]] },
       { "id": 50, "chapter": 3, "seeds": [0, 1, 2], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[1, 0, 1], [1, 1, 1], [0, 1, 1]], "order": [6, 7, 3, 0], "early": null, "plan": [[["sow", 2, 0], ["sow", 0, 2]], [["sow", 1, 1], ["pick", 2]], [["till", 2], ["sow", 2, 0]], [["pick", 2], ["pick", 1]], [["pick", 0], ["sow", 2, 1]], [["till", 0], ["sow", 0, 1]], [["pick", 2], ["sow", 1, 0]], [["pick", 1], ["pick", 0]]] },
       { "id": 51, "chapter": 3, "seeds": [0, 1, 2], "soilMax": 1, "rotate": true, "work": [2, 2, 2, 2, 2, 2, 2], "wind": [], "beds": [[1, 1, 1], [1, -1, 1], [1, 2, 1], [0, 1, 1]], "order": [6, 3, 6, 0], "early": null, "plan": [[["sow", 3, 0], ["sow", 2, 1]], [["pick", 3], ["sow", 0, 2]], [["pick", 2], ["till", 3]], [["sow", 3, 2], ["till", 2]], [["pick", 0], ["sow", 2, 0]], [["pick", 2], ["sow", 2, 0]], [["pick", 2], ["pick", 3]]] },
       { "id": 52, "chapter": 3, "seeds": [0, 1, 2], "soilMax": 1, "rotate": true, "work": [3, 3, 3, 3, 3, 3, 3], "wind": [], "beds": [[1, 1, 1], [0, -1, 1], [1, 1, 1]], "order": [10, 5, 4, 0], "early": null, "plan": [[["sow", 2, 0], ["sow", 0, 1], ["till", 1]], [["sow", 1, 2], ["pick", 2], ["till", 2]], [["pick", 0], ["sow", 2, 1], ["sow", 0, 0]], [["pick", 0], ["sow", 0, 2]], [["pick", 1], ["pick", 2], ["sow", 2, 0]], [["pick", 2], ["sow", 2, 0], ["sow", 1, 0]], [["pick", 2], ["pick", 1], ["pick", 0]]] },
@@ -653,6 +653,12 @@ var require_view = __commonJS({
 
 // game.js
 var levels = require_levels();
+// Existing seasons keep their original order and matching calendar through
+// the last harvest. A restart or new season uses the revised crop mix.
+var priorHarvests = {
+  33: { order: [7, 7, 0, 0], plan: [[["sow", 0, 0], ["sow", 2, 1]], [["till", 1], ["pick", 0]], [["pick", 2], ["till", 0]], [["till", 2], ["sow", 2, 0]], [["pick", 2], ["sow", 2, 1]], [["sow", 0, 1], ["sow", 1, 0]], [["pick", 2], ["pick", 1]], [["pick", 0]]] },
+  49: { order: [9, 5, 5, 0], plan: [[["sow", 0, 0], ["sow", 3, 1]], [["sow", 1, 2], ["pick", 0]], [["pick", 3], ["till", 2]], [["sow", 2, 1], ["sow", 3, 2]], [["pick", 1]], [["pick", 2], ["sow", 2, 0]], [["pick", 3], ["pick", 2]], [["sow", 3, 0], ["sow", 1, 0]], [["pick", 3], ["pick", 1]]] }
+};
 var { crops, newRun, apply } = require_rules();
 var { W, H, draw } = require_view();
 var api = tt;
@@ -701,8 +707,11 @@ function resumeId() { return save.recent; }
 function mark() {
   const { level: l, run: r } = ui;
   if (r.status === "won" && !save.wins.includes(l.id)) save.wins.push(l.id);
-  if (r.status === "play") save.runs[l.id] = { history: r.history.slice(), tool: ui.tool };
-  else delete save.runs[l.id];
+  if (r.status === "play") {
+    const active = { history: r.history.slice(), tool: ui.tool };
+    if (priorHarvests[l.id] && l === levels[l.id - 1]) active.harvestRevision = 2;
+    save.runs[l.id] = active;
+  } else delete save.runs[l.id];
   saveNow();
 }
 function advice() {
@@ -715,18 +724,20 @@ function advice() {
 }
 function enter(id, fromStart = false) {
   if (!validId(id)) return;
-  const l = levels[id - 1];
+  const old = !fromStart && save.runs[id];
+  const prior = priorHarvests[id];
+  const continuing = prior && old && old.harvestRevision !== 2 && Array.isArray(old.history) && old.history.length;
+  let l = continuing ? { ...levels[id - 1], ...prior } : levels[id - 1];
   tt.startStage(id);
   let r = newRun(l);
-  const old = !fromStart && save.runs[id];
   if (old && Array.isArray(old.history)) {
-    for (const step of old.history) {
-      if (!Array.isArray(step) || step[0] !== r.day || !apply(l, r, step.slice(1)).ok) {
-        r = newRun(l);
-        break;
-      }
+    const valid = old.history.every((step) =>
+      Array.isArray(step) && step[0] === r.day && apply(l, r, step.slice(1)).ok
+    );
+    if (!valid || r.status !== "play") {
+      l = levels[id - 1];
+      r = newRun(l);
     }
-    if (r.status !== "play") r = newRun(l);
   }
   ui.level = l;
   ui.run = r;

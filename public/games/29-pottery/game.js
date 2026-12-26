@@ -79,6 +79,12 @@ var require_levels = __commonJS({
         initial[i] = clamp(target[i] + sign * delta, 23, 116);
         if (Math.abs(initial[i] - target[i]) < 10) initial[i] = clamp(target[i] - sign * delta, 23, 116);
       });
+      // Reverse one shaping direction in each of two early forms. Keep the
+      // same travel, tolerance and target so an unfinished pot still fits.
+      if (id === 14 || id === 24) {
+        const band = id === 14 ? 2 : 1;
+        initial[band] = 2 * target[band] - initial[band];
+      }
       if (id === 1) {
         target.splice(0, 4, 42, 66, 85, 74);
         initial.splice(0, 4, 42, 44, 85, 99);

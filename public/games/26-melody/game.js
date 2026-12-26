@@ -29,6 +29,15 @@ var require_score = __commonJS({
         return Math.floor(seed / 4294967296 * max);
       };
     }
+    // Keep one active control in the introduction. A position and its mirror
+    // need different distances when the direction of the correction agrees.
+    var distances = [1, 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 5];
+    // Only the initial tuning errors change. Reference, timing, available
+    // controls and the pitch values in any saved draft remain valid.
+    var tuningErrors = {
+      28: [1, 1], 30: [1, 2], 49: [-1, -2], 53: [2, -2],
+      55: [1, -1], 59: [1, 1], 60: [1, 2], 79: [1, 2, 1]
+    };
     function makeLevel2(id) {
       if (!Number.isInteger(id) || id < 1 || id > 150) throw Error("乐谱编号超出范围");
       const chapter = Math.floor((id - 1) / 15);
@@ -81,8 +90,9 @@ var require_score = __commonJS({
         }
         const other = index + d;
         knobs[index] = style !== "single" && other < length ? [other, direction] : [];
-        offsets[index] = chapter === 0 ? (part % 2 ? 1 : -1) * (1 + Math.floor(part / 6)) :
+        offsets[index] = chapter === 0 ? (part % 2 ? 1 : -1) * distances[part] :
           (pick(2) ? 1 : -1) * (1 + pick(range));
+        if (tuningErrors[id]) offsets[index] = tuningErrors[id][k];
         if (style === "alternating" && part >= 7 && k === 0) offsets[index] += 2 * Math.sign(offsets[index]);
       });
       if (id === 1) {
