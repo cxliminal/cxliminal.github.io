@@ -451,7 +451,6 @@ var H = 646;
 var KEY = "yun-gang-rescue.v1";
 var unitNames = ["接驳车", "桥务车"];
 var subdued = "#a1c7bd";
-var muted = "#75a39c";
 var edge = "#37636a";
 var panel = "#153d44";
 var deep = "#0b3037";
@@ -493,6 +492,7 @@ var storageFailed = false;
 var dw;
 var dh;
 var dpr;
+var fullView, tripView;
 var scale;
 var ox;
 var oy;
@@ -544,14 +544,20 @@ function resize() {
   dw = v.windowWidth || v.screenWidth;
   dh = v.windowHeight || v.screenHeight;
   const safe = v.safeArea || {}, cap = typeof tt.getMenuButtonBoundingClientRect === "function" ? tt.getMenuButtonBoundingClientRect() : null;
-  const capsuleReserve = Math.min(104, Math.round(dw * 0.26));
-  const statusTop = safe.top || v.statusBarHeight || 0;
-  const top = Math.max(statusTop + 38, cap && cap.bottom || 0, capsuleReserve) + 5;
+  // The web player has already put its navigation above the canvas.
+  const top = Math.max(safe.top || 0, v.statusBarHeight || 0, cap?.bottom || 0) + 5;
   const bottom = Math.min(dh, safe.bottom || dh) - 5;
   const left = safe.left || 0, right = Math.min(dw, safe.right || dw);
-  scale = Math.min((right - left) / W, (bottom - top) / H);
-  ox = left + (right - left - W * scale) / 2;
-  oy = top + (bottom - top - H * scale) / 2;
+  function fit(firstRow) {
+    const height = H - firstRow;
+    const scale = Math.min((right - left) / W, (bottom - top) / height);
+    const ox = left + (right - left - W * scale) / 2;
+    const oy = top + (bottom - top - height * scale) / 2 - firstRow * scale;
+    return { scale, ox, oy };
+  }
+  fullView = fit(0);
+  // A single heading leaves more room for tapping cells on short screens.
+  tripView = bottom - top < (right - left) * 1.7 ? fit(45) : fullView;
   dpr = Math.min(3, v.pixelRatio || 1);
   canvas.width = Math.round(dw * dpr);
   canvas.height = Math.round(dh * dpr);
@@ -563,26 +569,26 @@ function hit(id, x, y, w, h, cb) {
 function actionButton(id, x, y, w, h, title, cb, style = "sub") {
   const hot = style === "hot", flat = style === "flat";
   box(x, y, w, h, hot ? mint : flat ? deep : panel, 11, hot ? void 0 : edge);
-  label(title, x + w / 2, y + h / 2, hot ? 16 : 14, hot ? ink : paper, hot ? 750 : 600, "center");
+  label(title, x + w / 2, y + h / 2, hot ? 17 : 16, hot ? ink : paper, hot ? 750 : 600, "center");
   hit(id, x, y, w, h, cb);
 }
 function upper(title, nav, fn, id = "back") {
   emblem(26, 24, 0.88);
-  label(title, 45, 24, 13, subdued, 650);
+  label(title, 45, 24, 15, subdued, 650);
   if (nav) actionButton(id, 258, 6, 86, 35, nav, fn, "flat");
 }
 function heading(a, b) {
   label(a, 16, 75, 31, paper, 800);
-  label(b, 17, 105, 13, subdued, 480);
+  label(b, 17, 105, 15, subdued, 480);
 }
 function stamp(x, y, title, value) {
-  label(title, x, y, 11, subdued, 500);
+  label(title, x, y, 14, subdued, 600);
   label(value, x, y + 22, 20, paper, 700);
 }
 function foot(text) {
   line(17, 621, 343, 621, edge);
   dot(21, 635, 3, storageFailed ? orange : mint);
-  label(storageFailed ? "本机存储暂不可用" : text, 31, 635, 11, muted, 500);
+  label(storageFailed ? "本机存储暂不可用" : text, 31, 635, 13, subdued, 500);
 }
 function home() {
   upper("云港港务局", "调度手册", () => help("home"), "help");
@@ -590,13 +596,13 @@ function home() {
   label("沿着栈道，把每一位旅客带回灯下。", 18, 136, 15, subdued);
   harbor(16, 165, 328, 184);
   const n = Object.keys(save.best).length;
-  label("值班进度", 17, 379, 13, subdued, 600);
+  label("值班进度", 17, 379, 15, subdued, 600);
   label(n + " / 150 班", 342, 379, 15, paper, 650, "right");
   box(17, 398, 326, 7, "#294e53", 4);
   if (n) box(17, 398, 326 * n / 150, 7, mint, 4);
   box(16, 427, 328, 83, mint, 14);
   const c = Math.floor((L.id - 1) / 25);
-  label("第 " + pad(L.id) + " 班  ·  " + chapters[c][0], 32, 452, 13, "#2f685f", 650);
+  label("第 " + pad(L.id) + " 班  ·  " + chapters[c][0], 32, 452, 15, "#2f685f", 650);
   label(history.length || n ? "继续调度" : "开始救援", 32, 484, 25, ink, 800);
   dot(311, 468, 16, ink);
   poly([[306, 468], [316, 468], [312, 464]], null, mint, 2);
@@ -620,10 +626,10 @@ function chart() {
   chapters.forEach((v, i) => {
     const x = 16 + i % 3 * 112, y = 131 + Math.floor(i / 3) * 40, on = i === chapter;
     box(x, y, 104, 34, on ? mint : panel, 8, on ? void 0 : edge);
-    label(v[0], x + 52, y + 17, 14, on ? ink : subdued, on ? 750 : 500, "center");
+    label(v[0], x + 52, y + 17, 15, on ? ink : subdued, on ? 750 : 500, "center");
     hit("chapter" + (i + 1), x, y, 104, 34, () => chapter = i);
   });
-  label(chapters[chapter][1], 17, 235, 13, subdued);
+  label(chapters[chapter][1], 17, 235, 15, subdued);
   const first = chapter * 25 + 1;
   for (let i = 0; i < 25; i++) {
     const id = first + i, x = 17 + i % 5 * 66, y = 259 + Math.floor(i / 5) * 61, done = !!save.best[id], current = L.id === id;
@@ -646,22 +652,22 @@ function help(from) {
 }
 function manual() {
   upper("云港港务局", "返回", () => screen = back);
-  heading("调度手册", "目标：救齐本班旅客，载客驶入旗站即送达。");
+  heading("调度手册", "开进旗站，乘客自动下车。送齐旅客即胜。");
   const rows = [
-    ["车", "选择车辆", "点下方车牌切换车辆，不消耗行动点。"],
-    ["步", "沿栈道走", "点相邻的上下左右格移动，每步花 1 点。"],
-    ["客", "接应旅客", "驶上客人格，再点「接应」。行李客占两席。"],
+    ["车", "选择车辆", "点下方车牌换车，不耗行动点。"],
+    ["步", "沿栈道走", "点上下左右相邻格，每步耗 1 点。"],
+    ["客", "接应旅客", "行驶到旅客格再点接应，重装客占两席。"],
     ["桥", "部署便桥", "桥务车点相邻虚线格架桥，耗 1 点。"],
-    ["换", "移动便桥", "所有车驶离旧桥后，才可部署到新桥位。"],
-    ["潮", "注意交班", "全队共享行动点。奇数回合低潮，可进潮门。"],
-    ["旗", "按时送达", "交班补满行动点。在限时回合内送齐即胜。"]
+    ["换", "移动便桥", "车辆全部离桥后，才能换桥位。"],
+    ["潮", "注意交班", "全队共用行动点，奇数回合可进潮门。"],
+    ["旗", "按时送达", "交班补满行动点，限时内送齐即胜。"]
   ];
   rows.forEach(([ic, a, b], i) => {
     const y = 143 + i * 61;
     box(17, y, 37, 37, i % 2 ? "#325a59" : "#284c52", 9);
     label(ic, 35, y + 18, 16, i % 2 ? amber : mint, 750, "center");
     label(a, 66, y + 6, 15, paper, 700);
-    label(b, 66, y + 29, 12, subdued);
+    label(b, 66, y + 29, 14, subdued);
   });
   actionButton("understood", 16, 574, 328, 43, "明白了", () => screen = back, "hot");
 }
@@ -785,8 +791,8 @@ function tripNote() {
     return ["第一步 · 接近旅客", atStart ? "点接驳车右边的橙色旅客格，移动一步。" : "沿相邻栈道行驶，到橙色旅客格接人。"];
   }
   if (s.aboard.includes(unit)) return ["靠港送客", "驶入方形旗站，车上的旅客将自动下车。"];
-  if (unit === 1 && L.map.includes("+")) return ["桥务车在岗", "靠近虚线桥位后点它架桥；再点桥面通行。"];
-  return ["接驳指令", "点上下左右相邻栈道移动，停到旅客格接应。"];
+  if (unit === 1 && L.map.includes("+")) return ["桥务车在岗", "点相邻虚线格架桥，再点桥面通行。"];
+  return ["接驳指令", "点相邻栈道移动，停到旅客格接应。"];
 }
 function unitPanel(v, replaying) {
   L.starts.forEach((_, u) => {
@@ -794,7 +800,7 @@ function unitPanel(v, replaying) {
     box(x, y, w, 52, on ? "#285751" : panel, 10, on ? mint : edge);
     rover(x + 22, y + 25, 1, u);
     label(unitNames[u], x + 43, y + 16, 15, paper, 700);
-    label((u === 0 ? "双席" : "单席") + " · 已占 " + load(L, v, u) + " 席", x + 43, y + 36, 11, subdued);
+    label((u === 0 ? "双席" : "单席") + " · 已占 " + load(L, v, u) + " 席", x + 43, y + 36, 13, subdued);
     if (on) dot(x + w - 12, y + 12, 3.5, mint);
     if (!replaying) hit("unit" + u, x, y, w, 52, () => {
       unit = u;
@@ -813,29 +819,40 @@ function stats(v) {
 }
 function trip(replaying) {
   const v = replaying ? restore(L, history.slice(0, replay)) : s;
-  upper(replaying ? "调度档案 · 行动回放" : "救援指挥台", replaying ? "返回结算" : "航区地图", () => {
+  const leave = () => {
     stopAuto();
     if (replaying) screen = "result";
     else openMap();
-  }, replaying ? "leaveReplay" : "levels");
-  label("第 " + pad(L.id) + " 班", 16, 66, 27, paper, 800);
-  label(chapters[Math.floor((L.id - 1) / 25)][0], 344, 66, 15, subdued, 650, "right");
+  };
+  const nav = replaying ? "返回结算" : "航区地图";
+  const navId = replaying ? "leaveReplay" : "levels";
+  const title = "第 " + pad(L.id) + " 班";
+  const zone = chapters[Math.floor((L.id - 1) / 25)][0];
+  if (tripView !== fullView) {
+    label(title, 16, 66, 23, paper, 800);
+    label(replaying ? "行动回放" : zone, 135, 66, 16, subdued, 650);
+    actionButton(navId, 252, 47, 92, 39, nav, leave, "flat");
+  } else {
+    upper(replaying ? "调度档案 · 行动回放" : "救援指挥台", nav, leave, navId);
+    label(title, 16, 66, 27, paper, 800);
+    label(zone, 344, 66, 16, subdued, 650, "right");
+  }
   stats(v);
   drawMap(v, replaying);
   passenger(23, 426, 0.82, false);
-  label("旅客", 32, 426, 11, subdued);
+  label("旅客", 32, 426, 14, subdued);
   flag(84, 426, 0.57);
-  label("旗站", 96, 426, 11, subdued);
+  label("旗站", 96, 426, 14, subdued);
   if (L.map.includes("+")) {
-    label("◇  桥位", 154, 426, 11, amber, 650);
+    label("◇  桥位", 154, 426, 14, amber, 650);
   }
-  if (L.map.includes("t")) label(v.turn % 2 ? "低潮 · 潮门开" : "高潮 · 潮门闭", 343, 426, 12, v.turn % 2 ? mint : amber, 650, "right");
+  if (L.map.includes("t")) label(v.turn % 2 ? "低潮 · 潮门开" : "高潮 · 潮门闭", 343, 426, 14, v.turn % 2 ? mint : amber, 650, "right");
   unitPanel(v, replaying);
   if (replaying) {
     const a = history[replay - 1];
     const desc = !a ? "车辆就位" : a.kind === "end" ? "交班补给" : unitNames[a.unit] + { move: "移动一格", board: "接应旅客", bridge: "部署便桥" }[a.kind];
     label("第 " + replay + " / " + history.length + " 步", 17, 521, 17, paper, 650);
-    label(desc, 18, 546, 13, subdued);
+    label(desc, 18, 546, 15, subdued);
     actionButton("previous", 16, 566, 91, 45, "上一步", () => {
       stopAuto();
       replay = Math.max(0, replay - 1);
@@ -849,8 +866,8 @@ function trip(replaying) {
     return;
   }
   const note = tripNote();
-  label(note[0], 17, 521, 16, mint, 700);
-  label(note[1], 17, 547, 13, paper, 500);
+  label(note[0], 17, 521, 17, mint, 700);
+  label(note[1], 17, 547, 15, paper, 500);
   actionButton("retry", 16, 565, 64, 46, "重开", () => {
     if (!history.length) start(L.id);
     else screen = "retry";
@@ -868,7 +885,7 @@ function result() {
   label(last ? "灯塔亮了，末班旅客已全部到港。" : won ? "船灯已亮，旅客平安抵达旗站。" : "旅客仍在等候，可回看路线重新调度。", 18, 130, 15, subdued);
   harbor(16, 157, 328, 159);
   box(16, 333, 328, 110, panel, 12, edge);
-  label("第 " + pad(L.id) + " 班  /  " + chapters[Math.floor((L.id - 1) / 25)][0], 31, 354, 14, mint, 650);
+  label("第 " + pad(L.id) + " 班  /  " + chapters[Math.floor((L.id - 1) / 25)][0], 31, 354, 15, mint, 650);
   line(30, 373, 330, 373, edge);
   stamp(31, 392, "已送达", s.aboard.filter((v) => v === -2).length + " / " + L.people.length);
   stamp(144, 392, "用时", s.turn + " 回合");
@@ -912,7 +929,8 @@ function retry() {
   actionButton("cancelRetry", 31, 459, 298, 48, "继续当前班次", () => screen = "play");
 }
 function draw() {
-  if (!scale) return;
+  if (!fullView) return;
+  ({ scale, ox, oy } = screen === "play" || screen === "replay" ? tripView : fullView);
   buttons = [];
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   box(0, 0, dw, dh, ink);

@@ -293,7 +293,7 @@ function button(id, label, x = 22, w = 346, tone = "primary") {
   text(label, x + w / 2, y + h / 2 + (active ? 3 : 0), 19, tone === "primary" ? C.ivory : C.ink, 750, "center");
 }
 function intro(s) {
-  text(s.route.customer, 24, 25, 14, C.muted, 700);
+  text(s.route.customer, 24, 25, 16, C.muted, 700);
   text("小岛拍卖日", 22, 77, 51, C.ink, 900);
   text("带上 " + s.money + " 枚贝币，六轮内备齐订单。", 24, 119, 17, C.muted);
   harbor();
@@ -320,8 +320,8 @@ function orderCard(s, y) {
     const x = 36 + i * 108;
     const found = !s.missing.includes(good);
     box(x, y + 48, 101, 49, 9, found ? C.pale : C.paper);
-    text(goods[good].name, x + 50.5, y + 61, 14, C.ink, 650, "center");
-    text(found ? "已备齐" : "待采购", x + 50.5, y + 81, 12, found ? C.teal : C.muted, 650, "center");
+    text(goods[good].name, x + 50.5, y + 61, 16, C.ink, 650, "center");
+    text(found ? "已备齐" : "待采购", x + 50.5, y + 81, 14, found ? C.teal : C.muted, 650, "center");
   });
 }
 function ownerName(owner) {
@@ -333,16 +333,16 @@ function roundView(s) {
   box(264, 9, 104, 56, 12, C.yellow);
   shell(285, 36, 21);
   text(s.money, 306, 31, 24, C.ink, 850);
-  text("贝币", 307, 51, 11, C.ink, 650);
+  text("贝币", 307, 51, 13, C.ink, 650);
   orderCard(s, 87);
-  text("拍卖顺序 · 下方为开价 / 对手上限", 24, 221, 13, C.muted, 700);
+  text("拍卖顺序 · 下方为开价 / 对手上限", 24, 221, 15, C.muted, 700);
   s.route.lots.forEach((lot, i) => {
     const x = 22 + i * 59;
     const current = i === s.round;
     const won = i < s.round && s.receipts[i].owner === "player";
     box(x, 239, 51, 46, 9, current ? C.teal : won ? C.pale : C.ivory, !current ? C.tan : null);
     text(i + 1 + " " + goods[lot.good].short, x + 25.5, 253, 15, current ? C.ivory : C.ink, 750, "center");
-    text(lot.opening + "/" + lot.cap, x + 25.5, 272, 13, current ? C.ivory : C.ink, 600, "center");
+    text(lot.opening + "/" + lot.cap, x + 25.5, 272, 15, current ? C.ivory : C.ink, 600, "center");
   });
   const rival = rivals[s.lot.rival];
   const isReceipt = s.phase === "receipt";
@@ -353,7 +353,7 @@ function roundView(s) {
   text(goods[s.lot.good].name, 158, 355, 24, C.ink, 850);
   text("货值 " + s.lot.value + " 分", 160, 386, 15, C.ink, 650);
   const cargoStatus = receipt && receipt.owner === "player" ? "已收入货舱" : s.missing.includes(s.lot.good) ? "订单需要" : "可作额外货值";
-  text(cargoStatus, 160, 408, 13, C.muted, 650);
+  text(cargoStatus, 160, 408, 15, C.muted, 650);
   text(isReceipt ? "成交价" : "当前叫价", 42, 461, 14, C.muted, 650);
   text(s.price, 41, 503, 34, C.ink, 850);
   text("贝币", 96, 505, 13, C.muted, 650);
@@ -425,8 +425,7 @@ function resize() {
   const capsule = api.getMenuButtonBoundingClientRect ? api.getMenuButtonBoundingClientRect() : {};
   const left = Math.max(0, safe.left || 0);
   const right = Math.min(width, safe.right || width);
-  const reportedTop = Math.max(0, safe.top || 0, capsule && capsule.bottom || 0);
-  const top = Math.min(height / 5, Math.max(reportedTop + 6, Math.ceil(height / 8)));
+  const top = Math.max(safe.top || 0, info.statusBarHeight || 0, capsule?.bottom || 0) + 6;
   const bottom = Math.min(height, safe.bottom || height) - 4;
   const scale = Math.min((right - left) / W, (bottom - top) / H);
   viewport = {

@@ -233,7 +233,7 @@ function header(order) {
   text("三色版画铺", 18, 29, 37, C.ink, { serif: true, weight: 800 });
   emblem(348, 27);
   line(19, 57, 371, 57, "#8d8062");
-  text("工单 " + String(number + 1).padStart(2, "0") + " / " + String(orders.length).padStart(2, "0"), 20, 78, 12, C.muted, { weight: 700 });
+  text("工单 " + String(number + 1).padStart(2, "0") + " / " + String(orders.length).padStart(2, "0"), 20, 78, 15, C.muted, { weight: 700 });
   text(order.name, 370, 78, 17, C.ink, { align: "right", weight: 750 });
 }
 function markInk(ink, x, y, size) {
@@ -267,7 +267,7 @@ function printBoard(x, values, label, variation, differences = []) {
   box(x, y, 170, 185, C.paper);
   box(x, y + 184, 170, 1, "#aa9977");
   box(x + 58, y - 4, 54, 12, "#bba5687a");
-  middle(label, x + 85, y + 15, 12, variation ? C.red : C.ink, 780);
+  middle(label, x + 85, y + 15, 14, variation ? C.red : C.ink, 780);
   for (let i = 0; i < values.length; i += 1) {
     const col = i % side;
     const row = Math.floor(i / side);
@@ -300,17 +300,17 @@ function prints(order) {
 }
 function layers(order) {
   panel(18, 305, 354, 42, 5, "#efdfbe", "#b6a17a");
-  text("叠印层", 30, 326, 13, C.muted, { weight: 700 });
+  text("叠印层", 30, 326, 15, C.muted, { weight: 700 });
   for (let i = 0; i < order.limit; i += 1) {
     const im = history[i];
     const x = 105 + i * 47;
     const pending = !im && i === history.length && preview;
     panel(x, 313, 28, 26, 3, C.cream, pending ? C.red : "#baa783");
     if (im || pending) paletteChip(im ? im.ink : currentInk, x + 3, 316, 22);
-    else middle(String(i + 1), x + 14, 326, 11, "#75694f");
+    else middle(String(i + 1), x + 14, 326, 14, "#75694f");
     if (i + 1 < order.limit) line(x + 33, 326, x + 42, 326, "#afa07b");
   }
-  text(history.length + " / " + order.limit, 359, 326, 13, C.muted, { align: "right", weight: 750 });
+  text(history.length + " / " + order.limit, 359, 326, 15, C.muted, { align: "right", weight: 750 });
 }
 function baseDrawer() {
   panel(8, 359, 374, 303, 12, C.pineDark);
@@ -319,9 +319,9 @@ function baseDrawer() {
 }
 function rule(index, title, detail, y) {
   panel(27, y - 12, 25, 25, 3, "#315a4e", "#7b9884");
-  middle(index, 39.5, y + 1, 12, C.yellow, 760);
+  middle(index, 39.5, y + 1, 14, C.yellow, 760);
   text(title, 64, y, 16, C.cream, { weight: 750 });
-  text(detail, 64, y + 20, 12.5, C.pineLight);
+  text(detail, 64, y + 20, 14, C.pineLight);
 }
 function intro() {
   baseDrawer();
@@ -341,7 +341,7 @@ function plateCard(order, index, x, w) {
   for (const i of order.plates[index].cells) {
     box(px + i % side * cell, y + 8 + Math.floor(i / side) * cell, cell + 0.1, cell + 0.1, "#fff5d3");
   }
-  middle(order.plates[index].name, x + w / 2, y + 54, 13, C.ink);
+  middle(order.plates[index].name, x + w / 2, y + 54, 15, C.ink);
   if (chosen) dot(x + w - 8, y + 8, 3, C.red);
   controls.push({ x, y, w, h: 67, action: () => selection(index, currentInk) });
 }
@@ -352,7 +352,7 @@ function inkCard(index, x) {
   panel(x, y, w, 46, 6, chosen ? "#fff0cc" : "#dfd0ad", chosen ? "#edb45c" : "#8f9e80");
   paletteChip(index, x + 8, y + 9, 28);
   text(inks[index].name, x + 42, y + 16, 14, C.ink, { weight: 750 });
-  text(inks[index].texture, x + 42, y + 32, 11.5, C.muted);
+  text(inks[index].texture, x + 42, y + 32, 13, C.muted);
   if (chosen) dot(x + w - 8, y + 8, 3, C.red);
   controls.push({ x, y, w, h: 46, action: () => selection(currentPlate, index) });
 }
@@ -363,7 +363,7 @@ function station(order) {
   order.plates.forEach((item, i) => plateCard(order, i, 26 + i * (plateWidth + 7), plateWidth));
   text("油墨", 26, 482, 15, C.cream, { weight: 750 });
   inks.forEach((item, i) => inkCard(i, 26 + i * 115));
-  text(feedback, 26, 567, 13, C.pineLight);
+  text(feedback, 26, 567, 15, C.pineLight);
   button("撤回", 26, 593, 76, 43, history.length ? "dark" : "off", history.length ? takeBack : null);
   button(preview ? "收试纸" : "试印", 111, 593, 84, 43, preview ? "light" : "dark", review);
   button("压印本层", 204, 593, 160, 43, "primary", record);
@@ -415,11 +415,13 @@ function resize() {
   const dpr = Math.min(3, system.pixelRatio || 1);
   const safe = system.safeArea || {};
   const menu = typeof tt.getMenuButtonBoundingClientRect === "function" ? tt.getMenuButtonBoundingClientRect() : null;
-  const top = Math.max((safe.top || 0) + 10, menu && menu.bottom ? menu.bottom + 9 : 54);
+  const top = Math.max(safe.top || 0, system.statusBarHeight || 0, menu?.bottom || 0) + 9;
+  const left = Math.max(0, safe.left || 0);
+  const right = Math.min(width, safe.right || width);
   const safeBottom = Math.min(height, safe.bottom || height);
   const available = safeBottom - top - 7;
-  const scale = Math.min(width / W, available / H, 1.3);
-  fit = { width, height, dpr, scale, x: (width - W * scale) / 2, y: top + (available - H * scale) * 0.3 };
+  const scale = Math.min((right - left) / W, available / H, 1.3);
+  fit = { width, height, dpr, scale, x: left + (right - left - W * scale) / 2, y: top + (available - H * scale) * 0.3 };
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   down = void 0;
