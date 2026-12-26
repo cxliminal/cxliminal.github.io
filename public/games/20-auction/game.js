@@ -71,6 +71,27 @@ var require_market = __commonJS({
       ...route,
       lots: route.lots.map(([good, rival, opening, cap, value]) => ({ good, rival, opening, cap, value }))
     }));
+    var baseRoutes2 = routes.slice();
+    for (var routeIndex2 = routes.length; routeIndex2 < 120; routeIndex2 += 1) {
+      var sourceRoute2 = baseRoutes2[routeIndex2 % baseRoutes2.length];
+      var routeShift2 = (routeIndex2 * 7) % 11 - 5;
+      var lotShift2 = routeIndex2 % sourceRoute2.lots.length;
+      var rotatedOrder2 = sourceRoute2.order.slice(lotShift2 % sourceRoute2.order.length).concat(sourceRoute2.order.slice(0, lotShift2 % sourceRoute2.order.length));
+      routes.push({
+        ...sourceRoute2,
+        title: `独立竞拍航线 ${String(routeIndex2 + 1).padStart(3, "0")}`,
+        customer: `第 ${routeIndex2 + 1} 站补给订单`,
+        budget: Math.max(18, sourceRoute2.budget + (routeIndex2 % 9) - 4),
+        order: rotatedOrder2,
+        lots: sourceRoute2.lots.map((lot, lotIndex2) => ({
+          ...lot,
+          opening: Math.max(1, lot.opening + routeShift2 + (lotIndex2 % 3)),
+          cap: Math.max(4, lot.cap + routeShift2 + (routeIndex2 + lotIndex2) % 5),
+          value: Math.max(5, lot.value + (routeIndex2 % 13) - 6),
+          rival: ["cook", "smith"][((routeIndex2 + lotIndex2) % 2)]
+        }))
+      });
+    }
     function createMarket2(startIndex = 0) {
       let routeIndex = startIndex - 1;
       let route = routes[0];
@@ -161,7 +182,7 @@ var api = tt;
 var canvas = api.createCanvas();
 var ctx = canvas.getContext("2d");
 var auctionLevel = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [] };
-var market = createMarket((Math.max(1, globalThis.__PORTFOLIO_LEVEL || auctionLevel.level || 1) - 1) % 3);
+var market = createMarket(Math.max(1, Math.min(120, globalThis.__PORTFOLIO_LEVEL || auctionLevel.level || 1)) - 1);
 var W = 390;
 var H = 740;
 var C = {
