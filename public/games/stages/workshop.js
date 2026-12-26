@@ -1,3 +1,4 @@
+import { newPattern, uniqueStages } from './graph-pattern.js';
 import { stream, series } from './random.js';
 import { railways } from './railways.js';
 import { teas } from './teas.js';
@@ -119,11 +120,11 @@ export function riverStage(level) {
   return { reaches, minimum: count - Math.max(0, 2 - Math.floor(level / 40)) };
 }
 
-export function chart(level) {
+export const chart = uniqueStages((level, seen) => {
   const { next, pick, shuffle } = stream(15, level);
   const tone = pick(['#85ebff', '#91eacd', '#f9bf9b', '#baa5fa', '#ecadce']);
   const side = level < 30 ? 3 : 4;
-  const total = 7 + Math.floor((level - 1) / 8);
+  const total = 6 + Math.floor(Math.sqrt((level - 1) * 2));
   const distance = (a, b) =>
     Math.max(Math.abs((a % side) - (b % side)), Math.abs(Math.floor(a / side) - Math.floor(b / side)));
   const vertices = series(side * side, (i) => i);
@@ -142,6 +143,14 @@ export function chart(level) {
     }
     const ids = shuffle([...new Set(edges.flat())]);
     if (edges.length !== total || ids.length < Math.min(13, 5 + Math.floor(level / 15))) continue;
+    // The golden star is a hint. Any start is legal, so compare the whole unrooted graph.
+    const lines = edges.map(([a, b]) => [ids.indexOf(a), ids.indexOf(b)]);
+    const adjacent = ids.map(() => []);
+    for (const [a, b] of lines) {
+      adjacent[a].push(b);
+      adjacent[b].push(a);
+    }
+    if (!newPattern(seen, adjacent)) continue;
     const stars = ids.map((i) => [
       Math.round(60 + ((i % side) * 880) / (side - 1)) + next(67) - 33,
       Math.round(60 + (Math.floor(i / side) * 880) / (side - 1)) + next(67) - 33,
@@ -151,13 +160,13 @@ export function chart(level) {
     return {
       name,
       tone,
-      start: ids.indexOf(edges[0][0]),
+      start: lines[0][0],
       stars,
-      edges: shuffle(edges.map(([a, b]) => [ids.indexOf(a), ids.indexOf(b)])),
+      edges: shuffle(lines),
     };
   }
   throw Error('Missing trail ' + level);
-}
+});
 
 export function teaStages() {
   const names = [
