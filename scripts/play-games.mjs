@@ -144,6 +144,19 @@ try {
       throw Error('missing ' + text + ' in ' + (await page.evaluate(() => [...labels.keys()].slice(-10).join('|'))));
     await page.touchscreen.tap(...match);
   }
+  // A selected stage must survive cancelling an in-flight document load.
+  const quickExit = await context.newPage();
+  await quickExit.goto(base + '02-tower/index.html?level=1');
+  await quickExit.locator('body[data-game-ready]').waitFor();
+  await quickExit.route('**/02-tower/index.html?level=87', route => route.abort());
+  const savedLevel = await quickExit.locator('[data-campaign-select]').evaluate(select => {
+    select.value = '87';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return JSON.parse(localStorage.getItem('portfolio.campaign.02-tower')).currentLevel;
+  });
+  assert.equal(savedLevel, 87);
+  await quickExit.close();
+
   async function capture(n, item) {
     if (!GAMES_OUT || PW_BROWSER !== 'chromium' || !covers[n]) return;
     const data = await page.evaluate((y) => {

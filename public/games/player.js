@@ -1,4 +1,4 @@
-import { CAMPAIGN_LEVELS, createCampaign } from './campaign.js';
+import { CAMPAIGN_LEVELS, createCampaign } from './campaign.js?selection=2';
 
 const canvas = document.querySelector('#game-canvas');
 const status = document.querySelector('#game-status');
@@ -83,11 +83,20 @@ for (let chapter = 0; chapter < 12; chapter++) {
   campaignSelect.append(group);
 }
 
+let navigating = false;
 function navigateToLevel(level) {
+  navigating = true;
+  const saved = campaign.rememberSelection(level);
+  campaignMessage.textContent = saved ? '加载中…' : '进度仅本页有效';
   const url = new URL(window.location.href);
   url.searchParams.set('level', String(level));
-  window.location.assign(url.href);
+  if (window.parent !== window) window.location.replace(url.href);
+  else window.location.assign(url.href);
 }
+
+window.addEventListener('pageshow', event => {
+  if (event.persisted && navigating) window.location.reload();
+});
 
 const campaign = createCampaign(id, {
   onChange(snapshot) {
@@ -112,6 +121,7 @@ const campaign = createCampaign(id, {
 });
 Object.defineProperty(globalThis.tt, 'stage', { get: () => campaign.stage });
 tt.startStage = level => {
+  if (navigating) return;
   const previous = campaign.stage;
   campaign.start(level);
   if (campaign.stage !== previous) {
@@ -120,7 +130,7 @@ tt.startStage = level => {
     history.replaceState(history.state, '', url.href);
   }
 };
-tt.finishStage = (won, level) => campaign.finish(won, level);
+tt.finishStage = (won, level) => !navigating && campaign.finish(won, level);
 campaignSelect.addEventListener('change', () => navigateToLevel(Number(campaignSelect.value)));
 campaignRetry.addEventListener('click', () => navigateToLevel(Math.min(CAMPAIGN_LEVELS, campaign.stage)));
 campaignNext.addEventListener('click', () => {

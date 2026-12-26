@@ -8,6 +8,16 @@ const records = new Map();
 const storage = { getItem: (key) => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
 try {
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+  const fastExit = createCampaign('04-rhythm', { requested: 1 });
+  fastExit.start();
+  assert(fastExit.rememberSelection('87'));
+  assert(!fastExit.rememberSelection('130'));
+  assert.equal(fastExit.stage, 1);
+  const reopened = createCampaign('04-rhythm', { requested: null });
+  assert.equal(reopened.stage, 87);
+  assert.equal(reopened.snapshot.attempts, 1);
+  assert.deepEqual(reopened.snapshot.completed, []);
+
   const id = '02-tower';
   const key = 'portfolio.campaign.' + id;
   records.set(

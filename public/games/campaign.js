@@ -73,6 +73,14 @@ export function createCampaign(id, { onChange, requested = new URLSearchParams(l
     get snapshot() {
       return { ...state, completed: [...state.completed], stage, stored, bonus: stage > CAMPAIGN_LEVELS };
     },
+    // Save the destination before the browser fetches a new document. Closing
+    // an embedded game can cancel that fetch, even after the selector changed.
+    // Selection is neither an attempt nor a win in the still-running scene.
+    rememberSelection(level) {
+      if (!valid(level) || int(level) > CAMPAIGN_LEVELS) return false;
+      const next = int(level);
+      return save(id, { ...state, currentLevel: next, highestLevel: Math.max(state.highestLevel, next), lastPlayedAt: Date.now() });
+    },
     start(level = stage) {
       if (!valid(level)) return;
       if (state.status === 'playing' && stage === level) return;
