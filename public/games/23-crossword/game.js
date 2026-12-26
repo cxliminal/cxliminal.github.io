@@ -1,3 +1,4 @@
+import { chapterLevels } from "../stages/progression.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -537,6 +538,34 @@ var require_puzzle = __commonJS({
   "puzzle.js"(exports, module) {
     var entries = require_lexicon();
     var layouts = require_levels();
+    if (typeof tt !== "undefined" && tt.stageOrder === 2) {
+      // Preserve original word keys for players with older unfinished grids.
+      const updated = {
+        3: {"words": [["天桥", 0, 1, 0], ["石桥", 1, 0, 1], ["石匠", 1, 0, 0], ["天花板", 0, 1, 1]], "givens": ["2,0"]},
+        5: {"words": [["书信", 0, 2, 0], ["故事书", 0, 0, 1], ["信号灯", 1, 2, 1]], "givens": ["0,0"]},
+        6: {"words": [["工具箱", 0, 1, 0], ["信箱", 2, 0, 1], ["工匠", 0, 1, 1], ["信号灯", 2, 0, 0]], "givens": ["1,1"]},
+        7: {"words": [["春雨", 0, 1, 0], ["风雨", 1, 0, 1], ["风景画", 1, 0, 0], ["画框", 3, 0, 1]], "givens": ["0,1"]},
+        8: {"words": [["画纸", 1, 2, 0], ["水墨画", 1, 0, 1], ["笔墨", 0, 1, 0], ["纸张", 2, 2, 1]], "givens": ["1,0"]},
+        12: {"words": [["书页", 2, 1, 0], ["图书馆", 2, 0, 1], ["地图", 1, 0, 0], ["美术馆", 0, 2, 0]], "givens": ["3,1"]},
+        13: {"words": [["画册", 2, 2, 1], ["山水画", 0, 2, 0], ["山腰", 0, 2, 1], ["地下水", 1, 0, 1]], "givens": ["2,3"]},
+        15: {"words": [["墨汁", 2, 1, 0], ["水墨画", 2, 0, 1], ["木版画", 0, 2, 0], ["木匠", 0, 2, 1]], "givens": ["3,1"]},
+        17: {"words": [["地下水", 0, 1, 0], ["工地", 0, 0, 1], ["水彩画", 2, 1, 1], ["画板", 2, 3, 0]], "givens": ["1,1"]},
+        20: {"words": [["信号灯", 0, 2, 0], ["红绿灯", 2, 0, 1], ["红豆", 2, 0, 0], ["明信片", 0, 1, 1]], "givens": ["1,2"]},
+        22: {"words": [["青山", 1, 0, 0], ["青石板", 1, 0, 1], ["黑板报", 0, 2, 0]], "givens": ["2,0"]},
+        23: {"words": [["手印", 1, 1, 0], ["手推车", 1, 1, 1], ["停车位", 0, 3, 0], ["脚印", 2, 0, 1]], "givens": ["1,2"]},
+        24: {"words": [["地下室", 0, 2, 0], ["草地", 0, 1, 1], ["候车室", 2, 0, 1], ["车站", 2, 1, 0]], "givens": ["1,2"]},
+        25: {"words": [["门窗", 2, 1, 0], ["车门", 2, 0, 1], ["指南车", 0, 0, 0], ["指南针", 0, 0, 1]], "givens": ["3,1"]},
+        29: {"words": [["河水", 3, 0, 1], ["河道", 3, 0, 0], ["地下水", 1, 1, 0], ["地面", 1, 1, 1], ["伞面", 0, 2, 0]], "givens": ["2,1", "4,0"]},
+        33: {"words": [["河口", 1, 2, 0], ["楼梯口", 2, 0, 1], ["楼顶", 2, 0, 0], ["河水", 1, 2, 1], ["泉水", 0, 3, 0]], "givens": ["2,1", "3,0"]},
+        41: {"words": [["茶水", 1, 1, 0], ["水彩画", 2, 1, 1], ["山水画", 0, 3, 0], ["水田", 1, 3, 1], ["红茶", 1, 0, 1]], "givens": ["2,2", "1,4"]},
+        48: {"words": [["风口", 0, 1, 0], ["窗口", 1, 0, 1], ["风平浪静", 0, 1, 1], ["窗台", 1, 0, 0], ["浪头", 0, 3, 0]], "givens": ["2,0", "0,4"]},
+        57: {"words": [["海鸟", 2, 0, 1], ["水鸟", 1, 1, 0], ["海浪", 2, 0, 0], ["水车", 1, 1, 1], ["火车", 0, 2, 0], ["火车站", 0, 2, 1]], "givens": ["0,2"]},
+        74: {"words": [["炉火", 1, 0, 0], ["火车站", 2, 0, 1], ["车站", 1, 2, 0], ["车厢", 2, 1, 0], ["车灯", 1, 2, 1], ["油灯", 0, 3, 0]], "givens": ["3,1"]},
+        97: {"words": [["方向盘", 3, 1, 1], ["四面八方", 0, 1, 0], ["水面", 1, 0, 1], ["四季如春", 0, 1, 1], ["春雨", 0, 4, 0], ["雨伞", 1, 4, 1], ["伞面", 1, 5, 0]], "givens": ["2,1"]},
+        115: {"words": [["教科书", 6, 0, 1], ["图画书", 4, 2, 0], ["画册", 5, 2, 1], ["地图", 4, 1, 1], ["春回大地", 1, 1, 0], ["春雨", 1, 1, 1], ["风雨", 0, 2, 0], ["风和日丽", 0, 2, 1], ["日历", 0, 4, 0]], "givens": []},
+      };
+      layouts = chapterLevels("23-crossword", layouts.map((raw, i) => updated[i + 1] || raw), 2);
+    }
     var clues = new Map(entries);
     var chapters = [
       ["茶铺初会", "从一个交点学会借字", "茶"],
@@ -605,6 +634,7 @@ var require_session = __commonJS({
       } catch (_) {
       }
       save.current = tt.stage;
+      save.stageOrder = tt.stageOrder ?? 1;
       const state = { screen: "home", overlay: "", page: -1, puzzle: null, word: 0, cursor: "", values: {}, errors: [], message: "", dirtySave: false };
       function persist() {
         try {
@@ -696,7 +726,7 @@ var require_session = __commonJS({
         save.solved[p.id] = true;
         tt.finishStage(true, p.id);
         delete save.drafts[p.id];
-        save.current = p.id < 150 ? p.id + 1 : 1;
+        save.current = tt.nextStage?.() ?? (p.id < 150 ? p.id + 1 : 1);
         if (p.id === 150) {
           for (let i = 1; i <= 150; i++) if (!save.solved[i]) {
             save.current = i;
