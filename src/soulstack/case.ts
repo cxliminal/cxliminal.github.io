@@ -93,7 +93,13 @@ enlarge.addEventListener('click', event => {
 })
 viewer.querySelector('button')!.addEventListener('click', () => viewer.close())
 viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close() })
-viewer.addEventListener('close', () => enlarge.focus({ preventScroll: true }))
+viewer.addEventListener('close', () => {
+  // A queued close event can arrive after the user has already focused another screenshot.
+  const active = document.activeElement
+  if (!viewer.open && (!active || active === document.body || viewer.contains(active))) {
+    enlarge.focus({ preventScroll: true })
+  }
+})
 
 const copyLink = document.querySelector<HTMLButtonElement>('.copy-case')!
 const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!
