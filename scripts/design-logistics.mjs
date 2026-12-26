@@ -111,25 +111,125 @@ export function trainPlan(engine, level) {
 }
 function trains() {
   const rail = rules(11, 'require_rail()');
-  const used = new Set();
-  return levels.map((level) => {
-    const { next } = stream(11, level);
-    const last = 6 + Math.floor((level - 1) / 30);
-    for (let trial = 0; trial < 1000; trial++) {
-      const left = 1 + next(last - 3),
-        right = left + 2 + next(last - left - 2);
-      const start = level < 24 ? [next(2), last] : [next(3), last - next(3)];
-      const length = 1 + next(Math.min(5, right - left));
-      const eastHold = start[1] === last ? next(2 + Math.floor(level / 35)) : 0;
-      const row = [last, left, right, length, ...start, eastHold];
-      if (used.has(row.join())) continue;
-      const plan = trainPlan(rail, { last, starts: start, gates: [left, right], length, eastHold, limit: 24 });
-      if (!plan || plan.length < 5 + Math.floor(level / 28)) continue;
-      used.add(row.join());
-      return [...row, plan.length + Math.max(0, 3 - Math.floor(level / 30))];
+  const windows = [
+    [5, 6],
+    [6, 6],
+    [7, 8],
+    [8, 8],
+    [8, 9],
+    [9, 9],
+    [9, 9],
+    [10, 10],
+    [11, 11],
+    [11, 12],
+    [12, 13],
+    [13, 14],
+  ];
+  // Enumerate every shortest movement history. A closed signal, an arrived
+  // train or a siding command away from its junction must not create variants.
+  function shortest(level) {
+    const first = { state: rail.newRound(level), paths: [''] };
+    const key = (s) => s.positions.join() + ':' + Math.min(s.beat, level.eastHold);
+    const queue = [first],
+      seen = new Map([[key(first.state), first]]);
+    for (const { state, paths } of queue) {
+      if (state.phase === 'won') {
+        const swapped = (p) => p.replace(/./g, (d) => String((Number(d) % 3) * 3 + Math.floor(Number(d) / 3)));
+        return [...new Set(paths.map((p) => [p, swapped(p)].sort()[0]))];
+      }
+      function actions(i) {
+        const pos = state.positions[i];
+        if (pos === rail.goal(level, i) || (i === 1 && pos === level.last && state.beat < level.eastHold)) return [0];
+        return pos === level.gates[i] ? [0, 1, 2] : [0, 1];
+      }
+      for (const x of actions(0))
+        for (const y of actions(1)) {
+          const orders = [rail.MODES[x], rail.MODES[y]];
+          const after = rail.advance(level, { ...state, orders });
+          if (after.phase === 'failed') continue;
+          const id = key(after);
+          if (!seen.has(id)) {
+            const item = { state: after, paths: [] };
+            seen.set(id, item);
+            queue.push(item);
+          }
+          const target = seen.get(id);
+          if (after.beat === target.state.beat) for (const p of paths) target.paths.push(p + (x * 3 + y));
+        }
     }
-    throw Error('rail search exhausted at ' + level);
-  });
+  }
+  function fixedOrdersWork(level) {
+    for (const a of ['main', 'siding'])
+      for (const b of ['main', 'siding']) {
+        let state = { ...rail.newRound(level), orders: [a, b] };
+        while (state.phase === 'running') state = rail.advance(level, state);
+        if (state.phase === 'won') return true;
+      }
+    return false;
+  }
+  const pool = [];
+  for (let last = 6; last <= 9; last++)
+    for (let a = 1; a < last - 2; a++)
+      for (let b = a + 2; b < last; b++)
+        for (let length = 1; length <= Math.min(5, b - a); length++)
+          for (let x = 0; x <= 2; x++)
+            for (let y = last; y >= last - 2; y--)
+              for (let eastHold = 0; eastHold <= (y === last ? last - 5 : 0); eastHold++) {
+                const level = { last, gates: [a, b], length, starts: [x, y], eastHold, limit: 14 };
+                const paths = shortest(level);
+                if (!paths) continue;
+                const row = [last, a, b, length, x, y];
+                const mirror = [last, last - b, last - a, length, last - y, last - x];
+                pool.push({
+                  row: [...row, eastHold],
+                  layout: [row.join(), mirror.join()].sort()[0],
+                  min: paths[0].length,
+                  paths,
+                  simple: fixedOrdersWork(level),
+                  intro: x <= 1 && y === last,
+                  closed: eastHold > 0,
+                  moved: x > a || y < b,
+                });
+              }
+  const layouts = new Set(),
+    moves = new Set(),
+    result = [];
+  for (const [chapter, [low, high]] of windows.entries()) {
+    const station = Math.floor(chapter / 3);
+    const eligible = pool.filter((r) => r.row[0] === 6 + station && r.min >= low && r.min <= high);
+    // Learn the two paths first, then delayed departures and trains that
+    // have passed a switch. After that, keeping one order pair cannot win.
+    function priority(r) {
+      if (chapter === 0) return r.min;
+      if (chapter === 1) return Number(!r.intro) * 2 + Number(!r.closed);
+      if (chapter === 4) return r.min;
+      if (chapter === 11) return -r.min;
+      return 0;
+    }
+    eligible.sort((a, b) => priority(a) - priority(b) || a.paths.length - b.paths.length);
+    const selected = [];
+    for (const r of eligible) {
+      if (chapter === 0 && (!r.intro || r.closed)) continue;
+      if (chapter >= 2 && r.simple) continue;
+      if (layouts.has(r.layout) || r.paths.some((p) => moves.has(p))) continue;
+      layouts.add(r.layout);
+      r.paths.forEach((p) => moves.add(p));
+      selected.push(r);
+      if (selected.length === 10) break;
+    }
+    assert.equal(selected.length, 10, 'rail chapter ' + (chapter + 1));
+    selected.sort(
+      (a, b) =>
+        a.min - b.min ||
+        b.simple - a.simple ||
+        a.closed - b.closed ||
+        a.moved - b.moved ||
+        a.row[6] - b.row[6] ||
+        b.paths.length - a.paths.length
+    );
+    result.push(...selected.map(({ row, min }) => [...row, min + 3 - station]));
+  }
+  return result;
 }
 
 // A pour is encoded by its endpoints, never its volume. Traverse a capacity triple once,
@@ -384,37 +484,137 @@ export function cookPlan(engine, index = 0) {
 }
 
 function kitchens() {
-  const kitchen = rules(19, 'require_kitchen()');
-  const seen = new Set();
-  return levels.map((level) => {
-    const { next } = stream(19, level);
-    const n = 5 + Math.floor((level - 1) / 30);
-    const extra = Math.max(0, 4 - Math.floor(level / 24));
-    for (let trial = 0; trial < 1000; trial++) {
-      const keys = Object.keys(kitchen.recipes);
-      const row = series(n, () => next(level < 20 ? 3 : 4));
-      if (seen.has(row.join())) continue;
-      kitchen.shifts[0] = { tickets: row.map((r) => [keys[r], 34]), limit: 34, goal: n };
-      const plan = cookPlan(kitchen);
-      if (!plan || plan.length > 25) continue;
-      const sim = kitchen.openShift(0);
-      const deadlines = [];
-      for (const move of plan) {
-        const result = kitchen.act(sim, move);
-        for (const event of result.events)
-          if (event.type === 'served') deadlines[event.order.id - 1] = sim.beat + extra;
+  const kitchen = rules(19, 'require_kitchen()'),
+    keys = Object.keys(kitchen.recipes);
+  function schedules(shift, recipes) {
+    const { tickets, limit, goal } = shift;
+    // Pot positions are interchangeable. Keep all parents at each beat so two
+    // schedules that converge on the same hot orders still count separately.
+    // 'L' loads the next order, 'w' waits, and a digit serves that order number.
+    let layer = [{ next: 0, active: [], served: 0, parents: [] }];
+    let firstGoal;
+    for (let t = 0; t < limit; t++) {
+      const following = new Map();
+      for (const s of layer) {
+        function act(action, next, hot, served) {
+          while (next < tickets.length && tickets[next][1] <= t + 1) next++;
+          const active = hot.filter((m) => m.end > t + 1);
+          if (served >= goal && firstGoal === undefined) firstGoal = t + 1;
+          // Once the minimum goal is known, retain only perfect continuations.
+          const required = firstGoal === undefined ? goal : tickets.length;
+          if (served + active.length + tickets.length - next < required) return;
+          const hash = [next, served, ...active.map((m) => m.id + ':' + m.ready)].join('/');
+          if (!following.has(hash)) following.set(hash, { next, active, served, parents: [] });
+          if (next === served + active.length) following.get(hash).parents.push([s, action]);
+        }
+        act('w', s.next, s.active, s.served);
+        if (s.active.length < 3 && s.next < tickets.length) {
+          const [dish, due] = tickets[s.next];
+          const ready = t + recipes[dish].cook;
+          act(
+            'L',
+            s.next + 1,
+            [...s.active, { id: s.next, ready, end: Math.min(due, ready + recipes[dish].hold) }],
+            s.served
+          );
+        }
+        for (const order of s.active) {
+          if (t >= order.ready)
+            act(
+              String(order.id + 1),
+              s.next,
+              s.active.filter((m) => m !== order),
+              s.served + 1
+            );
+        }
       }
-      if (sim.served !== n) continue;
-      seen.add(row.join());
-      return [row, deadlines, plan.length + extra, n - (level < 51 ? 1 : 0)];
+      layer = [...following.values()];
+      const perfect = layer.find((s) => s.served === tickets.length);
+      if (perfect) {
+        const plans = [];
+        function visit(state, suffix) {
+          if (!state.parents.length) plans.push(suffix);
+          else for (const [parent, move] of state.parents) visit(parent, move + suffix);
+        }
+        visit(perfect, '');
+        return { firstGoal, perfect: t + 1, plans };
+      }
     }
-    throw Error('kitchen search exhausted at ' + level);
-  });
+  }
+
+  // Each chapter specifies the first possible target delivery, the fastest
+  // lossless shift, and the spare beats per ticket. A longer queue alone
+  // doesn't guarantee more work when one early order may be dropped.
+  const goalRows = [
+    [8, 10, 4],
+    [9, 11, 4],
+    [10, 12, 3],
+    [11, 13, 3],
+    [12, 14, 2],
+    [14, 14, 2],
+    [15, 15, 2],
+    [16, 16, 1],
+    [17, 17, 1],
+    [18, 18, 1],
+    [19, 19, 0],
+    [20, 20, 0],
+  ];
+  const pathSeen = new Set(),
+    dishesSeen = new Set(),
+    result = [];
+  for (const [chapter, [deadline, time, extra]] of goalRows.entries()) {
+    const n = 5 + Math.floor(chapter / 3);
+    const goal = n - Number(chapter < 5);
+    const { next } = stream(19, chapter + 1);
+    const stage = [],
+      choices = [],
+      partSeen = new Set();
+
+    for (let trial = 0; trial < 3000; trial++) {
+      const parts = series(n, () => next(chapter < 2 ? 3 : 4));
+      if (
+        partSeen.has(parts.join()) ||
+        dishesSeen.has(parts.join()) ||
+        new Set(parts).size < 2 ||
+        (chapter === 2 && !parts.includes(3))
+      )
+        continue;
+      partSeen.add(parts.join());
+
+      // Build deadlines around a fastest feasible service, then recheck all
+      // goal-reaching schedules with real deadlines and burn windows in place.
+      const exact = schedules({ tickets: parts.map((x) => [keys[x], time]), limit: time, goal: n }, kitchen.recipes);
+      if (exact?.perfect !== time) continue;
+      const due = parts.map((_, i) => exact.plans[0].indexOf(String(i + 1)) + 1 + extra);
+      const shift = { tickets: parts.map((s, j) => [keys[s], due[j]]), limit: time + extra, goal };
+
+      const q = schedules(shift, kitchen.recipes);
+      if (q.firstGoal !== deadline) continue;
+      choices.push({ data: [parts, due, time + extra, goal], plans: q.plans });
+      if (chapter >= 2 && choices.length === 30) break;
+    }
+
+    for (const { data, plans } of choices.sort((a, b) => a.plans.length - b.plans.length)) {
+      if (plans.some((p) => pathSeen.has(p))) continue;
+      plans.forEach((p) => pathSeen.add(p));
+      dishesSeen.add(data[0].join());
+      stage.push(data);
+      if (stage.length === 10) break;
+    }
+    assert.equal(stage.length, 10, 'kitchen chapter ' + (chapter + 1));
+    // Start each new chapter with the more forgiving schedules.
+    result.push(...stage.reverse());
+  }
+  return result;
+}
+
+export function writeRailAndKitchen() {
+  save('railways', trains());
+  save('orders', kitchens());
 }
 
 if (import.meta.main) {
   save('cargo', packing());
-  save('railways', trains());
+  writeRailAndKitchen();
   writeTeaAndChimes();
-  save('orders', kitchens());
 }
