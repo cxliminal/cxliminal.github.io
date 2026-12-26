@@ -11,9 +11,9 @@ var __commonJS = (cb, mod) => function __require() {
 var require_levels = __commonJS({
   "levels.js"(exports, module) {
     var CHAPTERS = [
-      ["贝壳浅滩", "学习网兜与升级", 2, 0, 0, 0],
-      ["灯塔岬角", "铁罐进入海湾", 3, 1, 0, 0],
-      ["海草长廊", "薄袋聚团漂入", 3, 2, 0, 0],
+      ["贝壳浅滩", "先用捞网回收浮瓶，再升级", 2, 0, 0, 0],
+      ["灯塔岬角", "用磁吊回收铁罐，捞网收浮瓶", 3, 1, 0, 0],
+      ["海草长廊", "薄袋聚团时用涡轮群吸", 3, 2, 0, 0],
       ["白沙分汊", "南北两股支流", 3, 2, 1, 0],
       ["旧船锚地", "木箱需要连续命中", 3, 3, 1, 0],
       ["风帆海峡", "急流缩短拦截时间", 3, 3, 1, 1],
@@ -29,10 +29,13 @@ var require_levels = __commonJS({
       { name: "木箱", hp: 8, speed: 30, color: "#dc9364" }
     ];
     var TOOLS = [
-      { name: "捞网", cost: 4, range: 56, gap: 12, hits: [3, 1, 2, 2], clue: "浮瓶・快捞", color: "#72cfc6" },
-      { name: "磁吊", cost: 5, range: 73, gap: 21, hits: [2, 6, 1, 5], clue: "铁罐・远射", color: "#f7b863" },
-      { name: "涡轮", cost: 6, range: 51, gap: 19, hits: [2, 2, 3, 2], clue: "薄袋・群吸", color: "#ef8d78" }
+      { name: "捞网", cost: 4, range: 63, gap: 11, hits: [4, 0, 0, 2], clue: "浮瓶・快捞", color: "#72cfc6" },
+      { name: "磁吊", cost: 5, range: 76, gap: 14, hits: [0, 7, 0, 5], clue: "铁罐・远吊", color: "#f7b863" },
+      { name: "涡轮", cost: 6, range: 63, gap: 13, hits: [0, 0, 5, 3], clue: "薄袋・群吸", color: "#ef8d78" }
     ];
+    // First introduce one material, then combine both in the same tide.
+    // Three of each exceed the leakage allowance even on the easier charts.
+    const materialPairs = [[0, 1], [1, 2], [2, 0], [0, 2], [1, 0], [2, 1]];
     function random(seed) {
       return () => {
         seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
@@ -80,16 +83,31 @@ var require_levels = __commonJS({
       }
       const waveCount = id === 1 ? 2 : spec[2] + (chapter === 0 && stage > 8 ? 1 : 0);
       const types = spec[3] + 1, waves = [];
+      const pair = chapter === 1 ? (stage % 2 ? [1, 0] : [0, 1]) : materialPairs[(stage + chapter) % 6];
       for (let w = 0; w < waveCount; w++) {
         const wave = [], leader = (w + stage) % types;
+        const first = pair[w < 2 ? w : (w + stage) % 2];
+        const second = pair[0] === first ? pair[1] : pair[0];
+        const finalMix = chapter >= 6 && !pair.includes(0) && w === waveCount - 1;
         const count = 4 + w * 2 + Math.floor(chapter * 0.7) + stage % 4 + (id === 150 ? 3 : 0);
         let at = 0;
         for (let i = 0; i < count; i++) {
-          const type = integer(100) < 52 ? leader : integer(types);
+          const sample = integer(100) < 52 ? leader : integer(types);
+          let type = sample;
+          if (chapter > 0) {
+            if (i < 3) type = first;
+            else if (w > 0 && i < 6) type = second;
+            else if (finalMix && i < 9) type = 0;
+            else if (sample !== 3) type = !w || sample === leader ? first : second;
+          }
           const lane = split ? i % 3 === 0 ? (w + stage) % 2 : integer(2) : 0;
           const speed = DEBRIS[type].speed + (spec[5] === 2 ? lane ? 12 : 0 : spec[5] * 8) + stage % 4 + integer(4);
           const hp = DEBRIS[type].hp + (id === 1 && w === 1 ? 1 : 0) + Math.floor(chapter / 3) + (chapter >= 5 && i % 4 === 0 ? 2 : 0) + (w === waveCount - 1 && chapter >= 8 ? 1 : 0);
-          wave.push({ at, type, lane, speed, hp });
+          if (chapter === 0 && w > 0 && id >= 4) {
+            // The practice shoal progresses from single bottles to dense clusters.
+            const gap = id >= 10 ? 4 + stage % 3 : 8;
+            wave.push({ at: gap * i + i % 2, type, lane, speed, hp: id >= 10 ? 7 : 5 + stage % 2 });
+          } else wave.push({ at, type, lane, speed, hp });
           at += id === 1 && w === 1 ? 11 : Math.max(6, 19 - chapter + integer(9) - (i % 4 === 1 ? 5 : 0));
         }
         waves.push(wave);
@@ -102,8 +120,8 @@ var require_levels = __commonJS({
         pads,
         closed,
         waves,
-        budget: id === 1 ? 7 : 9 + Math.floor(chapter / 2) + stage % 4 + (chapter === 9 ? 4 : 0),
-        grants: waves.slice(1).map((_, w) => (chapter >= 8 ? 4 : 5) + (stage + w) % 3),
+        budget: id === 1 ? 7 : (chapter === 0 ? 8 : 10 + Math.ceil(chapter / 2)) + stage % 4,
+        grants: waves.slice(1).map((_, w) => (chapter === 0 ? 5 : w === 0 ? 10 : 4) + (stage + w) % 3),
         allowance: chapter === 9 ? 1 : chapter < 3 ? 1 : 2
       };
     }
@@ -151,11 +169,20 @@ var require_rules = __commonJS({
     }
     var upgradeCost = (rank) => rank === 1 ? 3 : 5;
     var range = (t) => TOOLS[t.type].range + (t.rank - 1) * 8;
+    function refund(tower) {
+      let coins = TOOLS[tower.type].cost;
+      for (let rank = 1; rank < tower.rank; rank++) coins += upgradeCost(rank);
+      return coins;
+    }
     function order(s, slot, type) {
       if (s.phase !== "prep" || !Number.isInteger(slot) || slot < 0 || slot >= s.towers.length) return false;
       if (s.level.closed.includes(slot)) return false;
       const tower = s.towers[slot];
-      if (type === "up") {
+      if (type === "remove") {
+        if (!tower) return false;
+        s.cash += refund(tower);
+        s.towers[slot] = null;
+      } else if (type === "up") {
         if (!tower || tower.rank >= 3 || s.cash < upgradeCost(tower.rank)) return false;
         s.cash -= upgradeCost(tower.rank);
         tower.rank++;
@@ -190,7 +217,7 @@ var require_rules = __commonJS({
         let target2 = null, remaining = Infinity;
         for (const o of s.objects) {
           const rest = s.paths[o.lane].length - o.dist;
-          if (o.hp > 0 && rest < remaining && (o.pos[0] - home[0]) ** 2 + (o.pos[1] - home[1]) ** 2 <= r * r) {
+          if (o.hp > 0 && TOOLS[tower.type].hits[o.type] && rest < remaining && (o.pos[0] - home[0]) ** 2 + (o.pos[1] - home[1]) ** 2 <= r * r) {
             target2 = o;
             remaining = rest;
           }
@@ -199,6 +226,8 @@ var require_rules = __commonJS({
         const tool = TOOLS[tower.type];
         tower.ready = s.tick + Math.max(6, tool.gap - (tower.rank - 1) * 3);
         const hit = (o) => {
+          // An upgrade or a turbine's splash never changes which materials it can collect.
+          if (!tool.hits[o.type]) return;
           o.hp -= tool.hits[o.type] + tower.rank - 1;
           if (tower.type === 2) o.slow = 13;
         };
@@ -243,23 +272,37 @@ var require_rules = __commonJS({
     }
     function pack(s) {
       const { level, paths, ...state } = s;
-      return JSON.parse(JSON.stringify({ id: level.id, ...state }));
+      return JSON.parse(JSON.stringify({ id: level.id, layout: 2, ...state }));
     }
     function restore(data) {
-      if (!data || !["flow", "prep", "lost", "won"].includes(data.phase)) return null;
+      if (!data || !Number.isInteger(data.id) || data.id < 1 || data.id > 150 ||
+          !["flow", "prep", "lost", "won"].includes(data.phase)) return null;
       const s = start(data.id);
-      if (!Array.isArray(data.towers) || data.towers.length !== s.towers.length || !s.level.waves[data.wave]) return null;
+      if (!Array.isArray(data.towers) || data.towers.length !== s.towers.length ||
+          !Number.isInteger(data.wave) || !s.level.waves[data.wave]) return null;
+      // Old active tides used different tools. Keep prior tides and restart
+      // this one in preparation with the full earned budget for redeployment.
+      if (data.layout !== 2) {
+        s.wave = data.wave;
+        s.cash += s.level.grants.slice(0, s.wave).reduce((sum, coins) => sum + coins, 0);
+        const total = s.level.waves.slice(0, s.wave).reduce((sum, wave) => sum + wave.length, 0);
+        s.missed = Math.min(total, s.level.allowance, Math.max(0, Math.floor(data.missed) || 0));
+        s.caught = total - s.missed;
+        return s;
+      }
+      if (data.towers.some(t => t && (!Number.isInteger(t.type) || !TOOLS[t.type] ||
+          !Number.isInteger(t.rank) || t.rank < 1 || t.rank > 3))) return null;
       for (const key of Object.keys(s)) if (key !== "level" && key !== "paths" && key in data) s[key] = data[key];
       // Older saves can contain equipment on a newly protected site. Return its full cost.
       for (const slot of s.level.closed) {
         const tower = s.towers[slot];
         if (!tower) continue;
-        s.cash += TOOLS[tower.type].cost + (tower.rank > 1 ? 3 : 0) + (tower.rank > 2 ? 5 : 0);
+        s.cash += refund(tower);
         s.towers[slot] = null;
       }
       return s;
     }
-    module.exports = { TICKS, order, upgradeCost, range, launch, step, start, pack, restore };
+    module.exports = { TICKS, order, upgradeCost, refund, range, launch, step, start, pack, restore };
   }
 });
 
@@ -489,7 +532,7 @@ var require_screen = __commonJS({
   "screen.js"(exports, module) {
     var { P, painter } = require_art();
     var { CHAPTERS, TOOLS, DEBRIS } = require_levels();
-    var { range, upgradeCost } = require_rules();
+    var { range, upgradeCost, refund } = require_rules();
     var W2 = 360;
     var H2 = 622;
     var chartX = 15;
@@ -499,6 +542,10 @@ var require_screen = __commonJS({
     function screen2(c, model2) {
       const g = painter(c), { line, poly, rect, box, ring, txt, number } = g;
       const hits = [], s = model2.run, chapter = model2.chapter;
+      const missing = s?.phase === "prep" ? TOOLS.filter((tool, type) =>
+        !s.towers.some(tower => tower?.type === type) && s.level.waves[s.wave].some(item => item.type === type)
+      ) : [];
+      const preview = missing[0] ?? TOOLS[0];
       function hit(key, x, y, w, h) {
         hits.push({ key, x, y, w, h });
       }
@@ -610,7 +657,7 @@ var require_screen = __commonJS({
         g.coral(12, 215, 0.37, "#619d88");
         if (model2.slot >= 0 && s.phase === "prep") {
           const pos = level.pads[model2.slot], tower = s.towers[model2.slot];
-          ring(...pos, tower ? range(tower) : TOOLS[model2.preview].range, "rgba(252,245,203,.17)", P.cream, 1);
+          ring(...pos, tower ? range(tower) : preview.range, "rgba(252,245,203,.17)", P.cream, 1);
         }
         level.pads.forEach(([x, y], i) => {
           if (level.closed.includes(i)) {
@@ -662,7 +709,7 @@ var require_screen = __commonJS({
         const t = s.towers[model2.slot], prep = s.phase === "prep";
         if (!prep) {
           txt("回收装置自动拦截", 17, 414, 20, P.ink, "bold");
-          txt("潮水退去后，可以增建或升级。", 17, 442, 14, P.muted);
+          txt("退潮后可升级或拆回装置，贝币全退。", 17, 442, 14, P.muted);
           const seq = s.level.waves[s.wave];
           box(17, 468, 326, 8, 4, "#d6d2b9");
           if (s.spawn) box(17, 468, 326 * s.spawn / seq.length, 8, 4, P.sea);
@@ -671,7 +718,11 @@ var require_screen = __commonJS({
         }
         if (model2.slot < 0) {
           txt(s.wave ? "补给已抵达，准备下一汛" : "先选海图上的 ＋ 泊位", 17, 408, 20, P.ink, "bold");
-          txt(s.level.closed.length ? "珊瑚保护点禁建。点击现有装置可升级。" : "选择泊位后建造。点击已有装置可升级。", 17, 438, 14, P.muted);
+          const crates = s.level.waves[s.wave].some(item => item.type === 3);
+          const tip = crates ? "木箱可由三种装置合力回收。" : s.level.chapter === 0 && s.wave
+            ? "瓶群密集，升级捞网或增设第二张网。"
+            : "点现有装置可升级或拆回，贝币全退。";
+          txt(tip, 17, 438, 14, P.muted);
           TOOLS.forEach((tool, i) => {
             const x = 18 + i * 109;
             g.icon(i, x + 9, 480, 0.93);
@@ -682,11 +733,14 @@ var require_screen = __commonJS({
           g.icon(t.type, 29, 412, 1);
           txt(letter(model2.slot) + " 泊位 · " + TOOLS[t.type].name, 49, 412, 19, P.ink, "bold");
           number("Lv." + t.rank, 341, 412, 15, P.sea, "right");
-          txt("射程 " + range(t) + " 格　" + (t.rank < 3 ? "升级可提高射程、伤害与出手速度。" : "设备已达到最高等级。"), 17, 441, 13, P.muted);
-          button("up", t.rank < 3 ? "升级  ·  " + upgradeCost(t.rank) + " 枚" : "已满级", 17, 461, 326, 46, "pale", t.rank < 3 && s.cash >= upgradeCost(t.rank));
+          txt(TOOLS[t.type].clue + "　射程 " + range(t) + " 格　拆回全额退币", 17, 441, 13, P.muted);
+          button("up", t.rank < 3 ? "升级  ·  " + upgradeCost(t.rank) + " 枚" : "已满级", 17, 461, 158, 46, "pale", t.rank < 3 && s.cash >= upgradeCost(t.rank));
+          button("remove", "拆回  ·  退 " + refund(t) + " 枚", 185, 461, 158, 46, "pale");
         } else {
           txt(letter(model2.slot) + " 泊位 · 建造装置", 17, 405, 19, P.ink, "bold");
-          txt("浅色圈示意捞网射程 " + TOOLS[model2.preview].range + " 格。", 17, 431, 13, P.muted);
+          const short = missing.length && s.cash < preview.cost;
+          txt(short ? "贝币不足，点现有装置拆回即可退币。" :
+            "浅色圈是" + preview.name + "射程，尽量覆盖更长的水路。", 17, 431, 13, P.muted);
           TOOLS.forEach((tool, i) => {
             const x = 17 + 111 * i, afford = s.cash >= tool.cost;
             box(x, 450, 104, 62, 6, afford ? P.white : "#e2deca", P.line);
@@ -715,7 +769,8 @@ var require_screen = __commonJS({
         toolPanel();
         const current = s.wave + 1, max = s.level.waves.length;
         txt("第 " + current + " / " + max + " 汛", 18, 541, 15, P.ink, "bold");
-        txt(s.phase === "prep" ? "备汛中" : "涨潮中", 342, 541, 13, P.sea, "bold", "right");
+        const needs = missing.length ? "还需" + missing.map(tool => tool.name).join("、") : "已配齐，可调整泊位";
+        txt(s.phase === "prep" ? needs : "涨潮中", 342, 541, 13, missing.length ? P.deep : P.sea, "bold", "right");
         button("launch", s.phase === "prep" ? "放行第 " + current + " 汛" : "水流通过中", 17, 558, 226, 44, "dark", s.phase === "prep");
         button("speed", model2.speed + " 倍速", 254, 558, 89, 44, "pale");
       }
@@ -732,7 +787,7 @@ var require_screen = __commonJS({
           txt(label, x, 343, 13, P.muted);
           number(v, x, 380, 27, P.deep);
         });
-        txt(final ? "值守日志已收录 " + model2.save.done.length + " / 150 张海图。" : win ? "回到海图图册，可随时重访本关。" : "捞网对付浮瓶，磁吊克铁罐，涡轮适合密集物。", 18, 451, 13, P.muted);
+        txt(final ? "值守日志已收录 " + model2.save.done.length + " / 150 张海图。" : win ? "回到海图图册，可随时重访本关。" : "浮瓶用捞网，铁罐用磁吊，薄袋用涡轮。", 18, 451, 13, P.muted);
         button(win ? final ? "atlas" : "next" : "retry", win ? final ? "查看海域图册" : "前往下一关" : "重新布防", 17, 495, 326, 49, "dark");
         button(win ? "retry" : "atlas", win ? "重试本关" : "海图选关", 17, 557, 157, 43);
         button("home", "返回清洁站", 185, 557, 158, 43);
@@ -797,7 +852,6 @@ var model = {
   page: "home",
   chapter: 0,
   slot: -1,
-  preview: 0,
   speed: 1,
   save: readSave(),
   run: null,
@@ -917,8 +971,8 @@ function act(key) {
   } else if (key.startsWith("build:")) {
     rules.order(s, model.slot, Number(key.slice(6)));
     save();
-  } else if (key === "up") {
-    rules.order(s, model.slot, "up");
+  } else if (key === "up" || key === "remove") {
+    rules.order(s, model.slot, key);
     save();
   } else if (key === "launch") {
     rules.launch(s);
