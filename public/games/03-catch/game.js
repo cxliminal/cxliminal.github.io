@@ -6,9 +6,10 @@
   const ctx = canvas.getContext("2d");
   const WIDTH = 390;
   const MIN_HEIGHT = 650;
-  const ROUND_MS = 16e3;
+  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [], intensity: 1 };
+  const ROUND_MS = Math.max(9e3, Math.round(16e3 * (1 - Math.min(0.35, levelConfig.level / 420))));
   const FALL_MS = 1870;
-  const GOAL = 600;
+  const GOAL = 600 + Math.floor(levelConfig.level / 6) * 20;
   const BALL_RADIUS = 16;
   const PADDLE_HALF = 39;
   const LANES = [62, 128, 195, 262, 328];
@@ -26,7 +27,7 @@
     pink: "#ff87ae",
     ink: "#311b22"
   };
-  const pattern = [
+  const basePattern = [
     { at: 2250, lane: 2 },
     { at: 3900, lane: 0 },
     { at: 4880, lane: 0, hazard: true },
@@ -40,6 +41,12 @@
     { at: 13600, lane: 4, hazard: true },
     { at: 14880, lane: 0 }
   ];
+  const pattern = basePattern.map((ball, index) => ({
+    ...ball,
+    at: Math.round(ball.at * (ROUND_MS / 16e3) + ((levelConfig.layout?.[index % (levelConfig.layout?.length || 1)] || 0) * 8)),
+    lane: (ball.lane + ((levelConfig.layout?.[(index + 2) % (levelConfig.layout?.length || 1)] || 0) % 3)) % LANES.length,
+    hazard: Boolean(ball.hazard) || levelConfig.level >= 35 && index % Math.max(2, 7 - Math.floor(levelConfig.level / 30)) === 0,
+  }));
   let view;
   let visible = true;
   let frameQueued = false;

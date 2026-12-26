@@ -59,6 +59,7 @@ campaignHud.innerHTML = `
   <div class="campaign-hud__topline"><strong data-campaign-title>战役</strong><span data-campaign-level></span></div>
   <div class="campaign-hud__meta"><span data-campaign-chapter></span><span data-campaign-difficulty></span><span data-campaign-timer></span></div>
   <div class="campaign-hud__mission" data-campaign-mission></div>
+  <div class="campaign-hud__rule" data-campaign-rule></div>
   <div class="campaign-hud__bar"><i data-campaign-bar></i></div>
   <div class="campaign-hud__footer"><span data-campaign-progress></span><span data-campaign-message role="status" aria-live="polite"></span></div>
   <div class="campaign-hud__actions">
@@ -75,6 +76,7 @@ const campaignChapter = campaignHud.querySelector('[data-campaign-chapter]');
 const campaignDifficulty = campaignHud.querySelector('[data-campaign-difficulty]');
 const campaignTimer = campaignHud.querySelector('[data-campaign-timer]');
 const campaignMission = campaignHud.querySelector('[data-campaign-mission]');
+const campaignRule = campaignHud.querySelector('[data-campaign-rule]');
 const campaignBar = campaignHud.querySelector('[data-campaign-bar]');
 const campaignProgress = campaignHud.querySelector('[data-campaign-progress]');
 const campaignMessage = campaignHud.querySelector('[data-campaign-message]');
@@ -93,12 +95,13 @@ function navigateToLevel(level) {
 function renderCampaign(snapshot = campaign?.snapshot) {
   if (!snapshot) return;
   const { config, currentLevel, highestLevel, completed, streak, roundWins, status: campaignStatus } = snapshot;
-  campaignTitle.textContent = `第 ${config.chapter} 章 · ${config.chapterName}`;
+  campaignTitle.textContent = config.gameLevel.name;
   campaignLevel.textContent = `${currentLevel} / ${CAMPAIGN_LEVELS}`;
   campaignChapter.textContent = `章节 ${config.chapter}/12`;
   campaignDifficulty.textContent = `${config.difficulty} · 强度 ${config.intensity.toFixed(1)}`;
   campaignTimer.textContent = campaignStatus === 'playing' ? `剩余 ${Math.ceil(campaign.timeRemaining)}s` : `限时 ${config.timeLimit}s`;
   campaignMission.textContent = `任务：${config.mission} · 回合 ${Math.min(roundWins, config.winsRequired)}/${config.winsRequired}`;
+  campaignRule.textContent = `目标：${config.objective}`;
   campaignBar.style.width = `${Math.min(100, (completed / CAMPAIGN_LEVELS) * 100)}%`;
   campaignBar.setAttribute('aria-label', `已完成 ${completed} / ${CAMPAIGN_LEVELS} 关`);
   campaignBar.parentElement.title = `已完成 ${completed} / ${CAMPAIGN_LEVELS} 关`;
@@ -136,13 +139,10 @@ renderCampaign();
 globalThis.__portfolioCampaign = campaign.snapshot;
 globalThis.__PORTFOLIO_LEVEL = campaign.config.level;
 globalThis.__PORTFOLIO_DIFFICULTY = campaign.config.intensity;
+globalThis.__PORTFOLIO_LEVEL_CONFIG = campaign.config.gameLevel;
 
 // Give procedural games a stable, level-specific layout without changing their rules.
-let randomSeed = 2166136261;
-for (const character of `${id}:${campaign.config.level}`) {
-  randomSeed ^= character.charCodeAt(0);
-  randomSeed = Math.imul(randomSeed, 16777619) >>> 0;
-}
+let randomSeed = campaign.config.seed >>> 0;
 Math.random = () => {
   randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0;
   return randomSeed / 4294967296;

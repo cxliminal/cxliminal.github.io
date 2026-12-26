@@ -11,7 +11,7 @@
   const FALL = 540;
   const FEET = 9;
   const SETTLE = 270;
-  const floors = [
+  const baseFloors = [
     { width: 112, swing: 88, period: 4700, side: -1 },
     { width: 105, swing: 94, period: 4200, side: 1 },
     { width: 98, swing: 100, period: 3900, side: -1 },
@@ -19,6 +19,16 @@
     { width: 87, swing: 103, period: 3420, side: 1 },
     { width: 82, swing: 108, period: 3200, side: -1 }
   ];
+  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [], intensity: 1 };
+  const floors = baseFloors
+    .concat(levelConfig.level >= 45 ? [{ width: 79, swing: 112, period: 2980, side: 1 }] : [])
+    .concat(levelConfig.level >= 90 ? [{ width: 74, swing: 116, period: 2760, side: -1 }] : [])
+    .map((platform, index) => ({
+      ...platform,
+      width: Math.max(54, platform.width - Math.floor(levelConfig.level / 18) - ((levelConfig.layout?.[index] || 0) % 4)),
+      swing: platform.swing + ((levelConfig.layout?.[index + 2] || 0) % 8),
+      period: Math.max(2100, platform.period - levelConfig.level * 7 - ((levelConfig.layout?.[index + 1] || 0) % 160)),
+    }));
   const ink = "#11152e";
   const white = "#f3f4ff";
   const muted = "#b4bddf";

@@ -94,6 +94,14 @@ main {
   color: #dbeafe;
 }
 
+.campaign-hud__rule {
+  overflow: hidden;
+  margin-top: 0.18rem;
+  color: rgb(186 230 253 / 74%);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .campaign-hud__bar {
   height: 0.22rem;
   margin-top: 0.42rem;

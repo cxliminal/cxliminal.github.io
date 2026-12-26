@@ -1,4 +1,6 @@
-export const CAMPAIGN_LEVELS = 120;
+import { getGameLevel, TOTAL_LEVELS } from './level-data.js';
+
+export const CAMPAIGN_LEVELS = TOTAL_LEVELS;
 
 const STORAGE_PREFIX = 'portfolio.campaign.';
 const CHAPTERS = [
@@ -15,7 +17,6 @@ const CHAPTERS = [
   '变式挑战',
   '终局长线',
 ];
-const MISSIONS = ['精准过关', '连胜挑战', '限时完成', '少失误通关', '连续达成'];
 const DIFFICULTIES = [
   [20, '热身'],
   [40, '进阶'],
@@ -33,22 +34,27 @@ function clampLevel(level) {
     : 1;
 }
 
-export function levelConfig(level) {
+export function levelConfig(level, gameId = '02-tower') {
   const currentLevel = clampLevel(level);
   const chapterIndex = Math.floor((currentLevel - 1) / 10);
   const difficulty = DIFFICULTIES.find(([lastLevel]) => currentLevel <= lastLevel)?.[1] ?? '终极';
   const winsRequired = currentLevel <= 40 ? 1 : currentLevel <= 80 ? 2 : currentLevel <= 110 ? 3 : 4;
-  const timeLimit = Math.round(150 - ((currentLevel - 1) / (CAMPAIGN_LEVELS - 1)) * 72);
+  const baseTimeLimit = Math.round(150 - ((currentLevel - 1) / (CAMPAIGN_LEVELS - 1)) * 72);
   const intensity = Number((1 + ((currentLevel - 1) / (CAMPAIGN_LEVELS - 1)) * 2.4).toFixed(2));
+  const gameLevel = getGameLevel(gameId, currentLevel);
   return {
     level: currentLevel,
     chapter: chapterIndex + 1,
     chapterName: CHAPTERS[chapterIndex],
     difficulty,
-    mission: MISSIONS[(currentLevel - 1) % MISSIONS.length],
     winsRequired,
-    timeLimit,
+    timeLimit: Math.round(baseTimeLimit * gameLevel.timeMultiplier),
     intensity,
+    gameLevel,
+    mission: gameLevel.mission,
+    objective: gameLevel.objective,
+    modifier: gameLevel.modifier,
+    seed: gameLevel.seed,
   };
 }
 
@@ -129,14 +135,15 @@ export function createCampaign(id, { onChange } = {}) {
     id,
     state,
     get config() {
-      return levelConfig(state.currentLevel);
+      return levelConfig(state.currentLevel, id);
     },
     get snapshot() {
-      return { ...cloneState(state), config: levelConfig(state.currentLevel) };
+      return { ...cloneState(state), config: levelConfig(state.currentLevel, id) };
     },
     get timeRemaining() {
-      if (!state.startedAt || state.status !== 'playing') return levelConfig(state.currentLevel).timeLimit;
-      return Math.max(0, levelConfig(state.currentLevel).timeLimit - (Date.now() - state.startedAt) / 1000);
+      const config = levelConfig(state.currentLevel, id);
+      if (!state.startedAt || state.status !== 'playing') return config.timeLimit;
+      return Math.max(0, config.timeLimit - (Date.now() - state.startedAt) / 1000);
     },
     emit() {
       persist(id, state);
@@ -144,7 +151,7 @@ export function createCampaign(id, { onChange } = {}) {
     },
     start() {
       if (state.status === 'playing') return;
-      if (state.status === 'complete' || (state.status === 'won' && state.roundWins >= levelConfig(state.currentLevel).winsRequired)) return;
+      if (state.status === 'complete' || (state.status === 'won' && state.roundWins >= levelConfig(state.currentLevel, id).winsRequired)) return;
       state.status = 'playing';
       state.attempts += 1;
       state.startedAt = Date.now();
@@ -153,7 +160,7 @@ export function createCampaign(id, { onChange } = {}) {
     },
     handleWin(source = 'game') {
       const now = Date.now();
-      const config = levelConfig(state.currentLevel);
+      const config = levelConfig(state.currentLevel, id);
       if (now < signalCooldownUntil || state.status === 'complete' || (state.status === 'won' && state.roundWins >= config.winsRequired)) return false;
       signalCooldownUntil = now + 850;
       if (state.status !== 'playing') campaign.start();

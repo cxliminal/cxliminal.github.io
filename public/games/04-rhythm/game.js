@@ -6,11 +6,13 @@
   const ctx = canvas.getContext("2d");
   const W = 390;
   const CENTER = W / 2;
-  const BEATS = [3e3, 3760, 4520, 5280, 6420, 7180, 7560, 8320, 9460, 10220, 10600, 11360];
-  const TARGET = 8;
+  const levelConfig = globalThis.__PORTFOLIO_LEVEL_CONFIG || { level: 1, layout: [], intensity: 1 };
+  const baseBeats = [3e3, 3760, 4520, 5280, 6420, 7180, 7560, 8320, 9460, 10220, 10600, 11360];
+  const BEATS = baseBeats.map((beat, index) => Math.round(beat * (1 - Math.min(0.28, levelConfig.level / 480)) + ((levelConfig.layout?.[index % (levelConfig.layout?.length || 1)] || 0) * 11)));
+  const TARGET = Math.min(BEATS.length, 8 + Math.floor(levelConfig.level / 18));
   const LOOKAHEAD = 1550;
   const PERFECT = 80;
-  const WINDOW = 175;
+  const WINDOW = Math.max(72, 175 - Math.floor(levelConfig.level / 3));
   const DUPLICATE_TOUCH_MS = 28;
   const END = BEATS[BEATS.length - 1] + 720;
   const C = {
