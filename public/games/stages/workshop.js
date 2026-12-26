@@ -89,18 +89,7 @@ export function printStage(level) {
   throw Error('Missing stencil composition ' + level);
 }
 
-export function shells(level) {
-  const { shuffle, next } = stream(13, level);
-  const count = 6 + Math.min(3, Math.floor((level - 1) / 25));
-  const shells = shuffle([...'ABCDEFGHI'.slice(0, count)]);
-  const light = level >= 42 && next(2) === 1;
-  // Two weighing rounds can distinguish at most nine shells. The final tiers require a full first split.
-  const heavy = shells[next(count)];
-  const [left, right, outside] = shuffle(shells);
-  const calibration =
-    level < 12 ? {} : level < 31 ? { left } : level < 61 ? { left, outside } : { left, right, outside };
-  return { shells, heavy, light, calibration, firstLoad: level < 76 ? 0 : 3 };
-}
+export { shells } from './shells.js';
 
 export function riverStage(level) {
   const { next, pick } = stream(14, level);

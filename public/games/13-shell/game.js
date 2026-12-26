@@ -1,4 +1,4 @@
-import { shells as shellStage } from "../stages/workshop.js";
+import { shells as shellStage, splits, matches } from "../stages/shells.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -14,8 +14,10 @@ var require_round = __commonJS({
     function roundAt(index) { return shellStage(index + 1); }
     var Round2 = class {
       constructor(index) {
-        const { shells, heavy, light, firstLoad, calibration } = roundAt(index);
-        this.calibration = calibration;
+        const { shells, heavy, light, firstLoad, clues } = roundAt(index);
+        this.clues = clues;
+        this.openings = [...splits(shells.length)].filter(plan => clues.every(clue => matches(clue, plan)));
+        this.suspects = shells.slice();
         this.light = light;
         this.firstLoad = firstLoad;
         this.index = index;
@@ -34,7 +36,28 @@ var require_round = __commonJS({
       }
       get calibrated() {
         if (this.history.length) return true;
-        return Object.entries(this.calibration).every(([side, id]) => (this.panOf(id) || "outside") === side);
+        return this.clues.every(clue => matches(clue, this.groups));
+      }
+      get groups() {
+        return Object.fromEntries(this.shells.map(id => [id, this.panOf(id) || "outside"]));
+      }
+      get full() {
+        return this.pans.left.length === this.firstLoad && this.pans.right.length === this.firstLoad;
+      }
+      get nextHint() {
+        if (this.history.length) return "把两枚候选贝壳分别放上左盘和右盘。";
+        const placed = this.shells.filter(id => this.panOf(id));
+        const compatible = this.openings.find(plan => placed.every(id => plan[id] === this.panOf(id)));
+        if (!compatible) {
+          let best = null, fewest = Infinity;
+          for (const plan of this.openings) {
+            const remove = placed.filter(id => plan[id] !== this.panOf(id));
+            if (remove.length < fewest) { best = remove[0]; fewest = remove.length; }
+          }
+          return "这条路走不通。请先取回 " + best + " 号贝壳。";
+        }
+        const next = this.shells.find(id => !this.panOf(id) && compatible[id] !== "outside");
+        return next ? "试试把 " + next + " 号贝壳放入" + (compatible[next] === "left" ? "左盘。" : "右盘。") : "全部条件都满足了，可以称量。";
       }
       get canWeigh() {
         return this.phase === "placing" && !this.guessing && this.remaining > 0 && this.pans.left.length > 0 && this.pans.left.length === this.pans.right.length &&
@@ -61,7 +84,7 @@ var require_round = __commonJS({
           target.splice(target.indexOf(id), 1);
           return "removed";
         }
-        if (target.length >= Math.floor(this.shells.length / 2)) return "full";
+        if (target.length >= (this.history.length ? Math.floor(this.shells.length / 2) : this.firstLoad)) return "full";
         if (current) this.pans[current].splice(this.pans[current].indexOf(id), 1);
         target.push(id);
         return "placed";
@@ -72,6 +95,11 @@ var require_round = __commonJS({
         const side = this.panOf(this.heavy);
         const heavier = !side ? "balanced" : !this.light ? side : side === "left" ? "right" : "left";
         const record = { left: left.slice().sort(), right: right.slice().sort(), heavier };
+        this.suspects = this.suspects.filter(id => {
+          const pan = this.panOf(id);
+          if (heavier === "balanced") return !pan;
+          return pan && ((heavier === pan) !== this.light);
+        });
         this.history.push(record);
         this.phase = "weighed";
         return record;
@@ -401,8 +429,8 @@ function intro() {
   line(43, 180, 75, 180, "#89aaa1");
   balance(195, 274, 0.94, -0.12, { left: ["A", "B"], right: ["C", "D"] }, false);
   const instructions = [
-    ["装盘", "点左盘或右盘，再点贝壳放入。"],
-    ["称量", "两盘放同样多，每局最多称两次。"],
+    ["分组", "左盘、右盘、盘外算三组。读下方线索。"],
+    ["称量", "选盘再点贝壳。两盘等量，最多称两次。"],
     ["指认", "根据平衡或倾斜，找出" + trait + "的一枚。"]
   ];
   instructions.forEach(([title, detail], i) => {
@@ -430,7 +458,7 @@ function panControl(side, x) {
   const ink = active || heavy ? "#173d40" : "#edf3e4";
   rect(x, 286, 148, 43, 11, fill, active ? "#e0f2cc" : "#53747a");
   label(side === "left" ? "左盘" : "右盘", x + 13, 308, 14, ink, { weight: 800 });
-  label(round.pans[side].length + " 枚", x + 134, 308, 13, ink, { align: "right" });
+  label(round.pans[side].length + (round.history.length ? " 枚" : " / " + round.firstLoad + " 枚"), x + 134, 308, 13, ink, { align: "right" });
   if (round.phase === "placing" && !round.guessing) {
     hotspot(x, 280, 148, 53, () => {
       if (round.focus(side)) {
@@ -468,6 +496,11 @@ function statusLine() {
       : (result.heavier === "left") === round.light ? "右盘" : "左盘";
     return [outcomes[result.heavier].title + " · " + trait + "的贝壳在" + location + "。", colors.sea];
   }
+  if (!round.history.length && round.full) {
+    if (round.canWeigh) return ["三组都符合线索，开始称量吧。", colors.sea];
+    return ["还有线索不满足。检查橙色标签或点「提示」。", colors.clay];
+  }
+  if (round.history.length) return ["候选 · " + round.suspects.join("、") + "　任选两枚各放一盘。", colors.sea];
   if (!round.history.length && round.index === 0 && !round.pans.left.length && !round.pans.right.length) {
     return ["首局提示 · 可先两枚对两枚，留两枚在盘外。", colors.muted];
   }
@@ -476,8 +509,12 @@ function statusLine() {
 }
 function tray() {
   rect(22, 377, 346, 180, 16, colors.panel, colors.edge);
-  label(round.guessing ? "选出" + trait + "的贝壳" : "待检贝壳", 39, 398, 15, colors.ink, { weight: 800 });
-  label(round.shells.length + " 枚", 351, 398, 13, colors.muted, { align: "right" });
+  label(round.guessing ? "选出" + trait + "的贝壳" : (round.history.length ? "候选 · " + round.suspects.join("、") : "待检贝壳"), 39, 398, 15, colors.ink, { weight: 800 });
+  if (!round.history.length) {
+    label("未放入的留在盘外", 351, 398, 13, colors.muted, { align: "right" });
+  } else {
+    label(round.suspects.length + " 枚待核对", 351, 398, 13, colors.muted, { align: "right" });
+  }
   const rows = round.shells.length > 6 ? 3 : 2;
   const step = rows === 3 ? 43 : 62;
   const cellHeight = rows === 3 ? 40 : 54;
@@ -486,14 +523,18 @@ function tray() {
     const y = 419 + Math.floor(i / 3) * step;
     const side = round.panOf(id);
     const chosen = round.guessing && round.guess === id;
+    const ruledOut = !round.suspects.includes(id);
     const fill = chosen ? colors.clayLight : side && !round.guessing ? colors.seaLight : "#f3e8d1";
     const edge = chosen ? "#a2553b" : side && !round.guessing ? "#86b0a6" : colors.edge;
+    ctx.save();
+    if (ruledOut && !chosen && !side) ctx.globalAlpha = 0.48;
     rect(x, y, 102, cellHeight, 9, fill, edge);
     shell(x + 24, y + cellHeight / 2 + 1, 30);
     label(id, x + 49, y + cellHeight / 2, 17, colors.ink, { weight: 800, align: "center", serif: true });
     if (chosen || side && !round.guessing) {
       label(chosen ? "选中" : side === "left" ? "左盘" : "右盘", x + 93, y + cellHeight / 2, 12, chosen ? colors.clay : colors.sea, { align: "right" });
     }
+    ctx.restore();
     if (round.guessing || round.phase === "placing") hotspot(x, y, 102, cellHeight, () => toggleShell(id));
   });
 }
@@ -507,6 +548,25 @@ function toggleShell(id) {
   if (!action) return;
   notice = action === "full" ? "这个盘已满。请先取回一枚或切换另一盘。" : "";
   log("shell_touched", { shell: id, action, previous, side: round.side, left: round.pans.left, right: round.pans.right });
+}
+function showClues() {
+  if (!round.clues.length) {
+    label("第一称找出范围，第二称锁定答案。", 195, 586, 15, colors.sea, { align: "center", weight: 800 });
+    label("左盘、右盘各两枚，剩下两枚留在盘外。", 195, 614, 14, colors.muted, { align: "center" });
+    return;
+  }
+  const groups = round.groups;
+  round.clues.forEach((clue, i) => {
+    const [id, op, other] = clue;
+    const caption = op === ":" ? id + {L:" 放左盘",R:" 放右盘",O:" 留盘外"}[other]
+      : id + other + (op === "=" ? " 同组" : " 分开");
+    const done = round.full || (round.panOf(id) && (op === ":" || round.panOf(other)));
+    const ok = matches(clue, groups);
+    const ink = !done ? colors.ink : ok ? colors.sea : colors.clay;
+    const x = 22 + (i%4)*88, y = (round.clues.length <= 4 ? 581 : 566) + Math.floor(i/4)*35;
+    rect(x,y,82,30,8,!done ? colors.panel : ok ? colors.seaLight : colors.clayLight,!done ? colors.edge : ink);
+    label(caption,x+41,y+15,14,ink,{align:"center",weight:800,maxWidth:76});
+  });
 }
 function history() {
   label("称量记录", 24, 574, 13, colors.muted, { weight: 800 });
@@ -529,7 +589,7 @@ function weigh() {
     notice = "";
     log("weighed", { ...record, remaining: round.remaining });
   } else {
-    notice = !round.calibrated ? "先按上方的首称要求摆放贝壳。" : round.firstLoad && !round.history.length ? "第一轮请每盘各放 3 枚。" : "两盘各放同样多的贝壳，才能称量。";
+    notice = !round.history.length ? round.nextHint : "两盘各放同样多的贝壳，才能称量。";
     log("weigh_rejected", { left: round.pans.left, right: round.pans.right, remaining: round.remaining });
   }
 }
@@ -567,19 +627,19 @@ function controls() {
   }
   if (round.phase === "weighed") button("清盘，再称一次", 22, 645, 202, 51, nextWeighing);
   else button("称量", 22, 645, 202, 51, weigh, round.canWeigh ? "primary" : "unavailable");
-  button("指认", 234, 645, 134, 51, beginGuess, round.history.length ? "quiet" : "unavailable");
+  if (!round.history.length) button("提示", 234, 645, 134, 51, () => { notice = round.nextHint; }, "quiet");
+  else button("指认", 234, 645, 134, 51, beginGuess, "quiet");
 }
 function play() {
   masthead("第 " + (round.index + 1) + " 局  /  " + places[round.index % places.length]);
   label("找出" + trait + "的一枚", 22, 66, 29, colors.ink, { serif: true, weight: 800 });
-  const rules = Object.entries(round.calibration).map(([key,id]) => id + {left:"放左",right:"放右",outside:"留外"}[key]);
-  if (round.firstLoad) rules.push("各 3 枚");
-  label(!round.history.length && rules.length ? "首称 · " + rules.join("，") : "两盘同样多，天平才能比较分量。", 24, 97, 14, colors.muted);
+  const rule = "首称 · 左右盘各 " + round.firstLoad + " 枚，盘外 " + (round.shells.length - 2*round.firstLoad) + " 枚。三组满足下方线索。";
+  label(!round.history.length ? rule : "两盘同样多，天平才能比较分量。", 24, 97, 14, colors.muted, {maxWidth:342});
   scalePanel();
   const [status, ink] = statusLine();
   label(status, 24, 360, 13, ink, { weight: 700, maxWidth: 342 });
   tray();
-  history();
+  if (!round.history.length) showClues(); else history();
   controls();
 }
 function settlement() {

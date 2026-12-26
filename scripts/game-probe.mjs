@@ -27,7 +27,8 @@ const viewport = () => ({
   pixelRatio: 1,
   safeArea: { top: 0, left: 0, right: 390, bottom: 750 },
 });
-const nativeModules = { arcade, puzzles };
+import * as shells from '../public/games/stages/shells.js';
+const nativeModules = { arcade, puzzles, shells };
 export function registerWorkshop(workshop) {
   nativeModules.workshop = workshop;
 }

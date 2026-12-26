@@ -1,3 +1,4 @@
+import { testOpening } from './verify-shells.mjs';
 import assert from 'node:assert/strict';
 import { verify, registerWorkshop } from './game-probe.mjs';
 import { trainPlan, cookPlan } from './design-logistics.mjs';
@@ -49,16 +50,11 @@ workshopRuns[12] = verify(12, '{number,orders,reset,selection,record,stage}', (g
 workshopRuns[13] = verify(13, '{startRound,round,weigh,nextWeighing,beginGuess,confirmGuess}', (g, game) => {
   g.startRound();
   const round = game.inspect().round;
-  let possible = round.shells;
+  const opening = testOpening(round);
+  let possible = opening.order;
   while (possible.length > 1) {
     if (round.history.length) g.nextWeighing();
     const n = Math.round(possible.length / 3);
-    if (!round.history.length) {
-      const { left, right, outside } = round.calibration;
-      const free = possible.filter((id) => ![left, right, outside].includes(id));
-      const group = (id) => [id, ...free.splice(0, n - Number(!!id))].filter(Boolean);
-      possible = [...group(left), ...group(right), ...free, outside].filter(Boolean);
-    }
     round.focus('left');
     for (const id of possible.slice(0, n)) assert.equal(round.place(id), 'placed');
     round.focus('right');
@@ -69,6 +65,7 @@ workshopRuns[13] = verify(13, '{startRound,round,weigh,nextWeighing,beginGuess,c
     if (heavier === 'balanced') possible = possible.slice(n * 2);
     else possible = (heavier === 'left') === round.light ? possible.slice(n, n * 2) : possible.slice(0, n);
     assert(possible.length >= 1 && possible.length <= 3);
+    assert.deepEqual([...round.suspects].sort(), [...possible].sort());
   }
   g.beginGuess();
   assert(round.choose(possible[0]));
@@ -79,7 +76,8 @@ workshopRuns[13] = verify(13, '{startRound,round,weigh,nextWeighing,beginGuess,c
     special: possible[0],
     light: round.light,
     firstLoad: round.firstLoad,
-    calibration: round.calibration,
+    clues: round.clues,
+    options: opening.options,
   };
 });
 

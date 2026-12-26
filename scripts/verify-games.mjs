@@ -104,9 +104,9 @@ function info(n, k, r) {
     case 13:
       return [
         '两次称量内找出偏' + (r.light ? '轻' : '重') + '的一枚',
-        r.shells.length + ' 枚贝壳，首称有 ' + Object.keys(r.calibration).length + ' 项摆放要求',
-        [r.shells, r.light, r.calibration, r.firstLoad],
-        r.shells.length,
+        r.shells.length + ' 枚贝壳，首称每盘 ' + r.firstLoad + ' 枚，满足 ' + r.clues.length + ' 条分组线索',
+        [r.shells.length, r.clues, r.firstLoad],
+        r.shells.length + r.clues.length,
       ];
     case 14:
       return [
