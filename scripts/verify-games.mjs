@@ -7,6 +7,8 @@ import { CAMPAIGN_LEVELS } from '../public/games/campaign.js';
 import { catchStage, rhythm, launch, memory } from '../public/games/stages/arcade.js';
 import { circuit, rotate, water, merge } from '../public/games/stages/puzzles.js';
 import './verify-progress.mjs';
+import './verify-decisions.mjs';
+import './verify-rhythm.mjs';
 import { packingRuns } from './verify-packing.mjs';
 import { arcadeRuns } from './verify-arcade.mjs';
 import { workshopRuns } from './verify-workshop.mjs';
@@ -45,7 +47,7 @@ function info(n, k, r) {
     }
     case 4: {
       const g = rhythm(k);
-      return [r.length + ' 拍中至少命中 ' + g.target + ' 拍', '允许偏差 ' + g.window + ' 毫秒', r, g.target];
+      return [r.length + ' 拍中有效命中 ' + g.target + ' 拍', '每次空拍扣 1 次命中，允许偏差 ' + g.window + ' 毫秒', r, g.target];
     }
     case 5: {
       const g = launch(k);

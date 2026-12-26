@@ -1,3 +1,4 @@
+import { matches, shells, splits } from '../public/games/stages/shells.js';
 // Real touch & rendering smoke checks. Use PLAYWRIGHT_MODULE to point to an existing Playwright installation.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -135,7 +136,7 @@ try {
     const match = await page.evaluate((key) => {
       const c = document.querySelector('canvas');
       const b = c.getBoundingClientRect();
-      const entry = [...window.labels.entries()].find(([s]) => s.startsWith(key));
+      const entry = window.labels.has(key) ? [key, window.labels.get(key)] : [...window.labels.entries()].find(([s]) => s.startsWith(key));
       if (!entry) return null;
       const [x, y] = entry[1];
       return [b.x + (x * b.width) / c.width, b.y + (y * b.height) / c.height];
@@ -182,6 +183,30 @@ try {
         if (links[i] >= 0) angles[links[i]] = (angles[links[i]] + 1) % 4;
       }
     }
+  }
+  async function clearShells() {
+    // Find a feasible grouping without consulting the unusual shell's identity.
+    const { shells: ids, clues } = shells(120);
+    const plan = [...splits(ids.length)].find(p=>clues.every(clue=>matches(clue,p)));
+    let possible = ids;
+    for (let turn=0; turn<2; turn++) {
+      const left = turn ? [possible[0]] : ids.filter(id=>plan[id]==='left');
+      const right = turn ? [possible[1]] : ids.filter(id=>plan[id]==='right');
+      if (turn) await painted('清盘，再称一次');
+      for (const id of left) await painted(id);
+      await painted('右盘');
+      for (const id of right) await painted(id);
+      await page.evaluate(()=>{ for(const key of labels.keys()) if(key.includes('贝壳在')) labels.delete(key) });
+      await painted('称量');
+      const clue = await page.evaluate(()=>[...labels.keys()].find(key=>key.includes('贝壳在')));
+      assert(clue,'missing weighing');
+      possible = clue.includes('在左盘') ? left : clue.includes('在右盘') ? right :
+        possible.filter(id=>!left.includes(id) && !right.includes(id));
+    }
+    assert.equal(possible.length,1);
+    await painted('指认偏');
+    await painted(possible[0]);
+    await painted('确认指认');
   }
   async function clearWater() {
     const b = await page.locator('canvas').boundingBox();
@@ -333,9 +358,10 @@ try {
         assert.deepEqual(s.completed, []);
         assert(await page.locator('[data-campaign-next]').isDisabled());
       }
-      if (n === 8 || n === 9) {
+      if (n === 8 || n === 9 || n === 13) {
         if (n === 8) await clearRotation();
-        else await clearWater();
+        else if (n === 9) await clearWater();
+        else await clearShells();
         const s = await page.evaluate(() => __portfolioCampaign);
         assert.equal(s.status, 'won');
         assert.deepEqual(s.completed, [120]);
@@ -351,7 +377,7 @@ try {
         await page.goto(target);
         await page.waitForSelector('body[data-game-ready]', { timeout: 4000 });
         assert.equal(await page.evaluate(() => tt.stage), 120);
-        if (n === 8 || n === 9) {
+        if (n === 8 || n === 9 || n === 13) {
           assert.deepEqual(await page.evaluate(() => __portfolioCampaign.completed), [120]);
           await page.locator('[data-campaign-next]').tap();
           await page.waitForURL('**?level=1');

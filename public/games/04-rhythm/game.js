@@ -29,7 +29,7 @@ import { rhythm } from "../stages/arcade.js";
     perfect: ["完美", C.lime],
     good: ["命中", C.lilac],
     miss: ["漏拍", C.miss],
-    stray: ["空拍", C.muted]
+    stray: ["空拍 −1", C.miss]
   };
   let layout;
   let state = newRound(0, 0, "ready");
@@ -51,11 +51,12 @@ import { rhythm } from "../stages/arcade.js";
       perfect: 0,
       good: 0,
       miss: 0,
+      stray: 0,
       feedback: null
     };
   }
   function hitCount() {
-    return state.perfect + state.good;
+    return Math.max(0, state.perfect + state.good - state.stray);
   }
   function elapsed(time = now()) {
     if (state.phase === "ready") return 0;
@@ -66,8 +67,8 @@ import { rhythm } from "../stages/arcade.js";
     state.feedback = { grade, at };
     if (grade !== "stray") {
       state.judgments.push(grade);
-      state[grade]++;
     }
+    state[grade]++;
     if (grade === "perfect" || grade === "good") {
       state.score += grade === "perfect" ? 100 : 60;
       state.combo++;
@@ -215,7 +216,7 @@ import { rhythm } from "../stages/arcade.js";
     const stats = [
       ["得分", state.score, C.light],
       [state.phase === "result" ? "最高连击" : "连击", state.phase === "result" ? state.bestCombo : state.combo, C.lime],
-      ["命中目标", hitCount() + " / " + TARGET, C.lilac]
+      ["有效命中", hitCount() + " / " + TARGET, C.lilac]
     ];
     stats.forEach(([label, value, color], i) => {
       const x = 24 + i * 114;
@@ -281,7 +282,7 @@ import { rhythm } from "../stages/arcade.js";
     text("判定线", 295, lineY - 20, 13, C.light, 600, "center");
     if (state.phase === "ready") {
       [0.26, 0.61, 1].forEach((p) => drawNote(ridge + (lineY - ridge) * p, p, true));
-      text("命中 " + TARGET + " 拍即可过关", CENTER, lineY + 33, 16, C.lime, 700, "center");
+      text("目标 " + TARGET + " 拍  ·  每次空拍减 1", CENTER, lineY + 33, 16, C.lime, 700, "center");
       return;
     }
     for (let i = BEATS.length - 1; i >= state.judgments.length; i--) {
@@ -304,7 +305,7 @@ import { rhythm } from "../stages/arcade.js";
     rounded(CENTER - 21, titleY - 74, 42, 42, 13, passed ? "#383f2b" : "#39354e");
     waveform(CENTER - 7.5, titleY - 53, accent);
     text(passed ? "节拍达标" : "节拍未达标", CENTER, titleY, 35, accent, 800, "center");
-    text("命中 " + hitCount() + " 拍  ·  目标 " + TARGET + " 拍", CENTER, titleY + 29, 16, C.muted, 600, "center");
+    text("有效 " + hitCount() + " / " + TARGET + " 拍  ·  空拍 " + state.stray + " 次", CENTER, titleY + 29, 16, C.muted, 600, "center");
     const width = 96;
     const counts = [["perfect", "完美"], ["good", "普通命中"], ["miss", "漏拍"]];
     counts.forEach(([grade, label], i) => {
@@ -328,7 +329,7 @@ import { rhythm } from "../stages/arcade.js";
     line(331, pad.y + 34, 336, pad.y + 38, C.ink, 2);
     line(336, pad.y + 38, 331, pad.y + 42, C.ink, 2);
     if (state.phase !== "result") {
-      const tip = live ? "圆点到线时点按" : "连续命中可累积连击";
+      const tip = live ? "圆点到线再点，空拍减 1 次命中" : "预备倒计时内不扣分";
       text(tip, CENTER, pad.y + pad.h + 23, 14, C.muted, 500, "center");
     }
   }
@@ -379,6 +380,8 @@ import { rhythm } from "../stages/arcade.js";
       good: state.good,
       miss: state.miss,
       hits: hitCount(),
+      rawHits: state.perfect + state.good,
+      stray: state.stray,
       judged: state.judgments.length,
       total: BEATS.length,
       target: TARGET,

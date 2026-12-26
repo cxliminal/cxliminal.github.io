@@ -1,3 +1,4 @@
+import { timing } from './timing.js';
 import { stream, series, clamp } from './random.js';
 
 export function tower(level) {
@@ -47,29 +48,12 @@ export function catchStage(level) {
 }
 
 export function rhythm(level) {
-  const { next, pick } = stream(4, level);
-  const band = Math.floor((level - 1) / 20);
-  const groups = [
-    [2, 2, 2, 2],
-    [2, 1, 1, 2],
-    [1, 1, 2, 3],
-    [3, 1, 1, 1],
-    [1, 2, 1, 3],
-    [1, 1, 1, 2],
-  ];
-  const beats = [];
-  let time = 2240 + next(165);
-  for (let bar = 0; bar < 3 + Math.floor(band / 2); bar++) {
-    const pulse = 386 - level + next(24);
-    const group = pick(groups.slice(0, 2 + band));
-    for (const duration of group) {
-      beats.push(time);
-      time += pulse * duration;
-    }
-  }
+  const [pulse, gaps] = timing[level - 1];
+  const beats = [2250];
+  for (const duration of gaps) beats.push(beats.at(-1) + Number(duration) * pulse);
   return {
     beats,
-    target: beats.length - Math.max(1, 4 - Math.floor(level / 30)),
+    target: beats.length - Math.max(1, 3 - Math.floor((level - 1) / 30)),
     window: 174 - Math.floor(level * 0.56),
   };
 }

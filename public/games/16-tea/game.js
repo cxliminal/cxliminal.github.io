@@ -261,15 +261,18 @@ function renderProgress() {
   const remaining = round.recipe.limit - round.moves;
   label("剩余 " + remaining + " 次倒水", 20, 244, 15, remaining === 0 ? colors.red : colors.pale, "left", "sans-serif", 700);
   for (let i = 0; i < round.recipe.limit; i++) {
-    const x = 368 - (round.recipe.limit - i) * 14;
-    block(x, 240, 12, 8, 3, i < round.moves ? "#355650" : colors.gold);
+    const space = Math.min(14, 224 / round.recipe.limit);
+    const x = 368 - (round.recipe.limit - i) * space;
+    block(x, 240, space - 2, 8, 3, i < round.moves ? "#355650" : colors.gold);
   }
 }
 function drawVessel(index, volume, now) {
   const x = vesselCenters[index];
   const cap = round.recipe.capacity[index];
   const w = vesselWidths[index];
-  const top = baseY - (51 + cap * 8.5);
+  // Scale the three jugs together. Even the largest spout stays below the label.
+  const unit = Math.min(8.5, 102 / Math.max(...round.recipe.capacity));
+  const top = baseY - (51 + cap * unit);
   const isWinner = screen === "won" && round.winner === index;
   const selected = index === source || motion?.from === index;
   const available = source !== null && index !== source && round.volumes[index] < cap;

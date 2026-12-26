@@ -18,7 +18,7 @@
   {
     "id": "04-rhythm",
     "title": "节拍点按",
-    "description": "圆点到线时点按，跟上变速节拍，达到本关命中数。",
+    "description": "跟随圆点的长短间隔点按，空拍会扣除一次命中。",
     "category": "音乐",
     "cover": "/games/04-rhythm/cover.webp",
     "campaignLevels": 120
@@ -90,7 +90,7 @@
   {
     "id": "13-shell",
     "title": "贝壳称量所",
-    "description": "按首轮装盘要求分组，最多称两次，找出偏重或偏轻的贝壳。",
+    "description": "解开首称分组线索，用两次称量找出偏重或偏轻的贝壳。",
     "category": "益智",
     "cover": "/games/13-shell/cover.webp",
     "campaignLevels": 120

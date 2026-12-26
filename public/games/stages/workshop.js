@@ -1,3 +1,4 @@
+import { selections } from './decisions.js';
 import { newPattern, uniqueStages } from './graph-pattern.js';
 import { stream, series } from './random.js';
 import { railways } from './railways.js';
@@ -25,9 +26,9 @@ export function trainStages() {
   }));
 }
 
-export function printStage(level) {
-  const { next, shuffle } = stream(12, level);
-  const count = level <= 12 ? 2 : level <= 52 ? 3 : 4;
+export function printStage(level, variant = selections[12]?.[level - 1] ?? 0) {
+  const { next, shuffle } = stream(12, level + variant * 131);
+  const count = level <= 8 ? 2 : level <= 52 ? 3 : 4;
   const shapes = [
     ['日轮', (x, y) => x * x + y * y <= 1],
     ['山脊', (x, y) => Math.abs(x) <= (y + 1) / 2],
@@ -92,8 +93,8 @@ export function printStage(level) {
 
 export { shells } from './shells.js';
 
-export function riverStage(level) {
-  const { next, pick } = stream(14, level);
+export function riverStage(level, variant = selections[14]?.[level - 1] ?? 0) {
+  const { next, pick } = stream(14, level + variant * 131);
   const count = 4 + Math.floor((level - 1) / 20);
   const names = ['柳渡', '浅湾', '苇汊', '石滩', '竹溪', '双桥', '西峡', '云潭', '归湾'];
   let x = 50;
@@ -235,11 +236,14 @@ export function kitchenStages() {
   }));
 }
 
-export function marketStage(level) {
-  const { next, shuffle } = stream(20, level);
+export function marketStage(level, variant = selections[20]?.[level - 1] ?? 0) {
+  const { next, shuffle } = stream(20, level + variant * 131);
   const goods = shuffle(['fish', 'lamp', 'rope', 'fruit', 'wood', 'cloth']);
   const order = goods.slice(0, 3);
-  const cargo = shuffle([...order, ...goods.slice(3, 5), order[next(3)]]);
+  // Later markets offer competing lots of the same goods. Compare prices
+  // before committing to an early offer, especially on a tight budget.
+  const alternatives = level < 20 ? 1 : 2 + Number(level > 55 && next(4) !== 0);
+  const cargo = shuffle([...order, ...goods.slice(3, 6 - alternatives), ...shuffle(order).slice(0, alternatives)]);
   const lots = cargo.map((good) => {
     const opening = 1 + next(5);
     const raises = next(2 + Math.floor(level / 45));
