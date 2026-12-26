@@ -1,3 +1,4 @@
+import { chapterLevels } from "../stages/progression.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -263,7 +264,7 @@ var require_garden = __commonJS({
 // session.js
 var require_session = __commonJS({
   "session.js"(exports, module) {
-    var rawLevels = require_levels();
+    var rawLevels = chapterLevels("27-stealth", require_levels(), tt.stageOrder);
     var { prepare, initial, step, trace, ACTIONS } = require_garden();
     var SAVE = "moon-garden.stealth.27.v1";
     var validId = (id) => Number.isInteger(id) && id >= 1 && id <= rawLevels.length;
@@ -281,6 +282,7 @@ var require_session = __commonJS({
       }
       return {
         best,
+        stageOrder: tt.stageOrder ?? 1,
         current: validId(saved.current) ? saved.current : 1,
         trail: typeof saved.trail === "string" && /^[URDLW]*$/.test(saved.trail) ? saved.trail : ""
       };
@@ -347,7 +349,7 @@ var require_session = __commonJS({
         if (after.status !== "play") tt.finishStage(after.status === "won", s.id);
         if (after.status === "won") {
           if (!book.best[s.id] || s.route.length < book.best[s.id].length) book.best[s.id] = s.route;
-          book.current = s.id < 150 ? s.id + 1 : rawLevels.findIndex((_, i) => !book.best[i + 1]) + 1 || 150;
+          book.current = s.id < 150 ? ((s.id < 120 && tt.nextStage?.()) || s.id + 1) : rawLevels.findIndex((_, i) => !book.best[i + 1]) + 1 || 150;
           book.trail = "";
           s.screen = "won";
         } else if (after.status === "lost") {
@@ -846,7 +848,7 @@ var require_art = __commonJS({
     txt("当前灯光", 47, 505, 12, C.muted);
     txt("×", 166, 505, 20, "#ffc08b", "center", true);
     txt("下一拍危险", 181, 505, 12, C.muted);
-    txt(replay ? "足迹  " + s.replayAt + " / " + s.replayRoute.length : s.hint || (s.id === 1 && s.state.tick === 0 ? "小径将亮，先等一拍再往前走。" : "先看橙色叉标，再选择落脚处。"), 20, 535, 14, C.paper);
+    txt(replay ? "足迹  " + s.replayAt + " / " + s.replayRoute.length : s.hint || (s.id === 1 && s.state.tick === 0 ? (tt.stageOrder === 2 ? "先等一拍，再向右拾萤、向左回月门。" : "小径将亮，先等一拍再往前走。") : "先看橙色叉标，再选择落脚处。"), 20, 535, 14, C.paper);
     if (replay) {
       button("advance", s.replayAt === s.replayRoute.length ? "回到结算" : "走下一拍", 19, 555, 158, 45, () => {
         if (s.replayAt === s.replayRoute.length) game.backWin();
@@ -891,7 +893,7 @@ var require_art = __commonJS({
     else segment(18, 450, 342);
     button("primary", win ? finale ? "翻阅六卷庭院" : "游下一庭" : "再试一次", 18, 474, 324, 46, () => {
       if (finale) s.screen = "chapters";
-      else game.open(s.id + (win ? 1 : 0), false);
+      else game.open(win ? s.book.current : s.id, false);
     }, true);
     if (win) {
       button("replay", "复演足迹", 18, 535, 157, 42, () => game.replay());

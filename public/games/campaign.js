@@ -1,3 +1,4 @@
+import { stageOrder } from './stages/progression.js';
 export const CAMPAIGN_LEVELS = 120;
 const storageKey = id => 'portfolio.campaign.' + id;
 function int(value) {
@@ -16,6 +17,7 @@ function read(id) {
   const currentLevel = Math.min(CAMPAIGN_LEVELS, int(saved?.currentLevel) || highestLevel);
   return {
     currentLevel, highestLevel: Math.max(highestLevel, currentLevel), completed,
+    stageOrder: stageOrder(id, saved, completed.length > 0 || int(saved?.attempts) > 0),
     streak: Math.max(0, int(saved?.streak)), bestStreak: Math.max(int(saved?.streak), int(saved?.bestStreak)),
     attempts: Math.max(0, int(saved?.attempts)), lastPlayedAt: Math.max(0, int(saved?.lastPlayedAt)),
     status: 'idle',
@@ -70,6 +72,14 @@ export function createCampaign(id, { onChange, requested = new URLSearchParams(l
   const campaign = {
     id,
     get stage() { return stage; },
+    nextOpen() {
+      if (stage > CAMPAIGN_LEVELS) return null;
+      for (let step = 1; step < CAMPAIGN_LEVELS; step++) {
+        const level = (stage - 1 + step) % CAMPAIGN_LEVELS + 1;
+        if (!state.completed.includes(level)) return level;
+      }
+      return null;
+    },
     get snapshot() {
       return { ...state, completed: [...state.completed], stage, stored, bonus: stage > CAMPAIGN_LEVELS };
     },

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import * as arcade from '../public/games/stages/arcade.js';
 import * as puzzles from '../public/games/stages/puzzles.js';
+import * as progression from '../public/games/stages/progression.js';
 export const games = new URL('../public/games/', import.meta.url);
 export const catalog = [
   { id: '01-packing', title: '最后一件装得下吗？' },
@@ -28,7 +29,7 @@ const viewport = () => ({
   safeArea: { top: 0, left: 0, right: 390, bottom: 750 },
 });
 import * as shells from '../public/games/stages/shells.js';
-const nativeModules = { arcade, puzzles, shells };
+const nativeModules = { arcade, puzzles, shells, progression };
 export function registerWorkshop(workshop) {
   nativeModules.workshop = workshop;
 }
@@ -71,7 +72,7 @@ export function probe(n, expression) {
     ...Object.keys(imports),
     body
   );
-  return (level) => {
+  return (level, { stageOrder = 2, storage } = {}) => {
     let now = 500;
     let pending, timer;
     let started = false;
@@ -107,8 +108,9 @@ export function probe(n, expression) {
         touches.move = handler;
       },
       onTouchCancel: noop,
-      getStorageSync: () => '',
-      setStorageSync: noop,
+      stageOrder,
+      getStorageSync: (key) => storage?.get(key) ?? '',
+      setStorageSync: (key, value) => storage?.set(key, value),
       time: (t) => {
         now = t;
       },

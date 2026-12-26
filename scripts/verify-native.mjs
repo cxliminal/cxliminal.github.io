@@ -1,3 +1,4 @@
+import './verify-chapter-order.mjs';
 import assert from 'node:assert/strict';
 import { verify } from './game-probe.mjs';
 import { race, deliver, rescue, travel, route, defend } from './solve-games.mjs';

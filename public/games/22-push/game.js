@@ -1,3 +1,4 @@
+import { chapterLevels } from "../stages/progression.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -276,7 +277,7 @@ var require_progress = __commonJS({
         return data || {};
       }
       function save(id, drafts, best) {
-        const raw = JSON.stringify({ id, drafts, best, revision: ++revision });
+        const raw = JSON.stringify({ id, drafts, best, revision: ++revision, stageOrder: tt.stageOrder ?? 1 });
         let written = false;
         try {
           api.setStorageSync(key, raw);
@@ -301,7 +302,7 @@ var require_progress = __commonJS({
 // session.js
 var require_session = __commonJS({
   "session.js"(exports, module) {
-    var levels = require_levels();
+    var levels = chapterLevels("22-push", require_levels(), tt.stageOrder);
     var R = require_rules();
     var { progressStore } = require_progress();
     var chapters2 = [
@@ -802,7 +803,7 @@ function win() {
     a.label(label, x, ay + 33, 12, muted, "normal", "center");
   });
   a.label("运单编号  " + pad(game.id) + " / 150", 180, bottom - 20, 11, teal, "normal", "center");
-  button("next", finale ? "返回选关册  →" : "领取下一单  →", 18, H - 131, 324, 53, () => finale ? game.catalog() : game.open(game.id + 1), true);
+  button("next", finale ? "返回选关册  →" : "领取下一单  →", 18, H - 131, 324, 53, () => finale ? game.catalog() : game.open((game.id < 120 && tt.nextStage?.()) || game.id + 1), true);
   button("replay", "再搬一次", 18, H - 65, 156, 43, () => game.open(game.id, true));
   button("home", "回到扉页", 186, H - 65, 156, 43, () => game.home());
 }

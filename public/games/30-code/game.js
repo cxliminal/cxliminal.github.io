@@ -1,3 +1,4 @@
+import { chapterLevels } from "../stages/progression.js";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -237,7 +238,7 @@ var require_rules = __commonJS({
 // session.js
 var require_session = __commonJS({
   "session.js"(exports, module) {
-    var levels = require_levels();
+    var levels = chapterLevels("30-code", require_levels(), tt.stageOrder);
     var { initial, expand, repeatParts, tick, primitive } = require_rules();
     var KEY = "gear-post-office-v1";
     function valid(program, level) {
@@ -251,7 +252,7 @@ var require_session = __commonJS({
       }
     }
     function createSession2(api2) {
-      let save = { last: 1, drafts: {}, solutions: {} };
+      let save = { last: 1, drafts: {}, solutions: {}, stageOrder: tt.stageOrder ?? 1 };
       try {
         const value = JSON.parse(api2.getStorageSync(KEY) || "{}");
         if (Number.isInteger(value.last) && levels[value.last - 1]) save.last = value.last;
@@ -413,7 +414,7 @@ var require_session = __commonJS({
           return;
         }
         if (key === "next") {
-          load(Math.min(150, s.level.id + 1));
+          load((s.level.id < 120 && tt.nextStage?.()) || Math.min(150, s.level.id + 1));
           return;
         }
         if (key === "run") {
@@ -894,7 +895,7 @@ var require_view = __commonJS({
         board();
         paperTape();
         const ready = z.state === "ready";
-        let msg = l.id === 1 ? "点「前进」和「投递」，再发车" : l.id === 2 ? "先前进，在弯道右转，再前进并投递" : l.loop ? "按站号投递，点「重复」缩短纸带" : "按站号投递，每次前进一格";
+        let msg = l.id === 1 ? "点「前进」和「投递」，再发车" : l.id === 2 ? "先前进，在弯道右转，再前进并投递" : l.id === 31 && tt.stageOrder === 2 ? "先走通，再试用「重复」压缩前三步" : l.loop ? "按站号投递，点「重复」缩短纸带" : "按站号投递，每次前进一格";
         if (s.message) msg = s.message;
         if (!ready) msg = z.state === "running" ? z.slot < 0 ? "发车，正在读取纸带" : "执行第 " + (z.slot + 1) + " 槽  ·  下一站 " + (z.delivered + 1) + " 号" : z.reason || "投递完成，正在盖章";
         label(msg, 15, 487, 14, P2.ink, 650);

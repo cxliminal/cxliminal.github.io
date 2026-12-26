@@ -1,4 +1,4 @@
-import { CAMPAIGN_LEVELS, createCampaign } from './campaign.js?selection=2';
+import { CAMPAIGN_LEVELS, createCampaign } from './campaign.js?selection=3';
 
 const canvas = document.querySelector('#game-canvas');
 const status = document.querySelector('#game-status');
@@ -120,6 +120,11 @@ const campaign = createCampaign(id, {
   }
 });
 Object.defineProperty(globalThis.tt, 'stage', { get: () => campaign.stage });
+const stageOrder = campaign.snapshot.stageOrder;
+if (stageOrder) {
+  Object.defineProperty(tt, 'stageOrder', { value: stageOrder });
+  tt.nextStage = () => campaign.nextOpen();
+}
 tt.startStage = level => {
   if (navigating) return;
   const previous = campaign.stage;
@@ -134,7 +139,7 @@ tt.finishStage = (won, level) => !navigating && campaign.finish(won, level);
 campaignSelect.addEventListener('change', () => navigateToLevel(Number(campaignSelect.value)));
 campaignRetry.addEventListener('click', () => navigateToLevel(Math.min(CAMPAIGN_LEVELS, campaign.stage)));
 campaignNext.addEventListener('click', () => {
-  const next = campaign.stage === CAMPAIGN_LEVELS
+  const next = stageOrder ? campaign.nextOpen() : campaign.stage === CAMPAIGN_LEVELS
     ? options.findIndex((option, i) => option && !campaign.snapshot.completed.includes(i))
     : campaign.stage + 1;
   if (next > 0 && next <= CAMPAIGN_LEVELS) navigateToLevel(next);
@@ -174,7 +179,9 @@ document.addEventListener('visibilitychange', () => {
 });
 
 try {
-  await import(new URL(`${id}/game.js`, import.meta.url).href);
+  const game = new URL(`${id}/game.js`, import.meta.url);
+  if (stageOrder) game.searchParams.set('order', '2');
+  await import(game.href);
   status.hidden = true;
   document.body.dataset.gameReady = '';
 } catch (error) {
